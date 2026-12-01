@@ -1,13 +1,12 @@
 
 
-
-
 // ============================================================================
 // MULTI-TENANT SAAS CLOUDFLARE WORKER (worker.js)
 // Routes requests by hostname via Master Tenants Sheet & binds D1 dynamically
 // Includes POST /api/auto-enroll (supports per-tenant slot secrets)
 // Includes GET /api/me (returns real D1 created_at for server-verified timers)
 // Supports 2 configurable Offer Funnel Slots per tenant in D1 settings
+// Member #1 = Owner/Admin, #2 = Reserved Admin, #101+ = Regular Members
 // ============================================================================
 
 const MASTER_CSV_URL =
@@ -62,6 +61,17 @@ function extractSheetId(urlOrId) {
   const raw = String(urlOrId || '').trim();
   const match = raw.match(/\/d\/([a-zA-Z0-9_-]+)/);
   return match ? match[1] : raw;
+}
+
+async function getNextMemberNumber(db) {
+  const countRow = await db.prepare('SELECT COUNT(*) as cnt FROM users').first();
+  if ((countRow?.cnt || 0) === 0) return '1';
+
+  const maxRow = await db
+    .prepare('SELECT MAX(CAST(member_number AS INTEGER)) as max_num FROM users')
+    .first();
+  const currentMax = Number(maxRow?.max_num || 0);
+  return String(Math.max(101, currentMax + 1));
 }
 
 async function getTenantConfig(hostname, env) {
@@ -405,8 +415,7 @@ export default {
           return jsonResponse({ error: 'An account with this email already exists.' }, 409);
         }
 
-        const countRow = await db.prepare('SELECT COUNT(*) as cnt FROM users').first();
-        const nextNum = String((countRow?.cnt || 0) + 1);
+        const nextNum = await getNextMemberNumber(db);
         const isFirstUser = nextNum === '1';
         const status = isFirstUser ? 'Approved' : 'Pending';
         const isAdmin = isFirstUser ? 1 : 0;
@@ -485,8 +494,7 @@ export default {
           });
         }
 
-        const countRow = await db.prepare('SELECT COUNT(*) as cnt FROM users').first();
-        const nextNum = String((countRow?.cnt || 0) + 1);
+        const nextNum = await getNextMemberNumber(db);
         const token = generateToken();
 
         await db
