@@ -1,9 +1,11 @@
+
+
 // ============================================================================
 // MULTI-TENANT SAAS CLOUDFLARE WORKER (worker.js)
 // Routes requests by hostname via Master Tenants Sheet & binds D1 dynamically
 // Includes POST /api/auto-enroll (supports per-tenant slot secrets)
 // Includes GET /api/me (returns real D1 created_at for server-verified timers)
-// Supports 2 configurable Offer Funnel Slots per tenant in D1 settings
+// Supports 2 configurable Offer Funnel Slots & Brand Assets Folder URL per tenant
 // Member #1 = Owner/Admin (Paid), #2 = Reserved Admin (Paid), #101+ = Members
 // ============================================================================
 
@@ -96,6 +98,7 @@ async function getTenantConfig(hostname, env) {
           cms_sheet_url: (r[4] || '').trim(),
           cms_csv_url: (r[5] || '').trim(),
           settings: {
+            assets_folder_url: (r[4] || '').trim(),
             site_name: (r[6] || '').trim(),
             tagline: (r[7] || '').trim(),
             hero_title: (r[8] || '').trim(),
@@ -106,6 +109,7 @@ async function getTenantConfig(hostname, env) {
             accent_color: (r[13] || '').trim(),
             bg_color: (r[14] || '').trim(),
             support_email: (r[15] || '').trim(),
+            email_signing_name: (r[16] || '').trim(),
           },
         };
       }
@@ -329,7 +333,7 @@ export default {
 
       await ensureSchema(db);
 
-      // 1. GET /api/config (Includes Offer Funnel Slot 1 & Slot 2 settings)
+      // 1. GET /api/config (Includes Assets Folder URL & Offer Funnel Slot 1 & Slot 2 settings)
       if (path === '/api/config' && request.method === 'GET') {
         const dbRows = await db.prepare('SELECT key, value FROM settings').all();
         const dbSettings = {};
@@ -342,12 +346,14 @@ export default {
           tagline: dbSettings.tagline || tenant.settings.tagline || '',
           hero_title: dbSettings.hero_title || tenant.settings.hero_title || 'Your Legacy, Scaled by Design.',
           hero_points: dbSettings.hero_points || tenant.settings.hero_points || '',
+          assets_folder_url: dbSettings.assets_folder_url || tenant.settings.assets_folder_url || '',
           logo_url: dbSettings.logo_url || tenant.settings.logo_url || '',
           favicon_url: dbSettings.favicon_url || tenant.settings.favicon_url || '',
           primary_color: dbSettings.primary_color || tenant.settings.primary_color || '#0B2545',
           accent_color: dbSettings.accent_color || tenant.settings.accent_color || '#D4AF37',
           bg_color: dbSettings.bg_color || tenant.settings.bg_color || '#F8F9FA',
           support_email: dbSettings.support_email || tenant.settings.support_email || '',
+          email_signing_name: dbSettings.email_signing_name || tenant.settings.email_signing_name || '',
           // Offer Slot 1
           offer_1_enabled: dbSettings.offer_1_enabled || '0',
           offer_1_title: dbSettings.offer_1_title || '',
@@ -1143,12 +1149,14 @@ export default {
           'tagline',
           'hero_title',
           'hero_points',
+          'assets_folder_url',
           'logo_url',
           'favicon_url',
           'primary_color',
           'accent_color',
           'bg_color',
           'support_email',
+          'email_signing_name',
           // Offer Funnel Slot 1
           'offer_1_enabled',
           'offer_1_title',
