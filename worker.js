@@ -1,12 +1,10 @@
-
-
 // ============================================================================
 // MULTI-TENANT SAAS CLOUDFLARE WORKER (worker.js)
 // Routes requests by hostname via Master Tenants Sheet & binds D1 dynamically
 // Includes POST /api/auto-enroll (supports per-tenant slot secrets)
 // Includes GET /api/me (returns real D1 created_at for server-verified timers)
 // Supports 2 configurable Offer Funnel Slots per tenant in D1 settings
-// Member #1 = Owner/Admin, #2 = Reserved Admin, #101+ = Regular Members
+// Member #1 = Owner/Admin (Paid), #2 = Reserved Admin (Paid), #101+ = Members
 // ============================================================================
 
 const MASTER_CSV_URL =
@@ -386,6 +384,8 @@ export default {
       if (path === '/api/me' && request.method === 'GET') {
         const user = await getAuthUser(request, db);
         if (!user) return jsonResponse({ authenticated: false }, 200);
+        const isAdminFlag = Number(user.is_admin) === 1 || String(user.member_number) === '1' ? 1 : 0;
+        const isPaidFlag = Number(user.is_paid) === 1 || isAdminFlag === 1 ? 1 : 0;
         return jsonResponse({
           authenticated: true,
           id: user.id,
@@ -393,8 +393,8 @@ export default {
           name: user.name,
           email: user.email,
           status: user.status || 'Approved',
-          is_paid: Number(user.is_paid) === 1 ? 1 : 0,
-          is_admin: Number(user.is_admin) === 1 || String(user.member_number) === '1' ? 1 : 0,
+          is_paid: isPaidFlag,
+          is_admin: isAdminFlag,
           created_at: user.created_at || new Date().toISOString(),
         });
       }
@@ -419,6 +419,7 @@ export default {
         const isFirstUser = nextNum === '1';
         const status = isFirstUser ? 'Approved' : 'Pending';
         const isAdmin = isFirstUser ? 1 : 0;
+        const isPaid = isFirstUser ? 1 : 0;
         const googleVerified = /@(gmail|googlemail)\.com$/i.test(email) ? 1 : 0;
         const token = generateToken();
         const nowIso = new Date().toISOString();
@@ -426,9 +427,9 @@ export default {
         await db
           .prepare(
             `INSERT INTO users (member_number, name, email, password, status, is_admin, is_paid, google_verified, auth_token, session_count, click_count, last_active_at, created_at, last_seen)
-             VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?, 1, 0, ?, ?, ?)`
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 0, ?, ?, ?)`
           )
-          .bind(nextNum, name, email, password, status, isAdmin, googleVerified, token, nowIso, nowIso, nowIso)
+          .bind(nextNum, name, email, password, status, isAdmin, isPaid, googleVerified, token, nowIso, nowIso, nowIso)
           .run();
 
         return jsonResponse({
@@ -438,7 +439,7 @@ export default {
           member_number: nextNum,
           status,
           is_admin: isAdmin,
-          is_paid: 0,
+          is_paid: isPaid,
           created_at: nowIso,
         });
       }
@@ -483,13 +484,16 @@ export default {
 
           ctx.waitUntil(triggerAmsMemberSync(db, tenant));
 
+          const isAdminFlag = Number(existing.is_admin) === 1 || String(existing.member_number) === '1' ? 1 : 0;
+          const isPaidFlag = Number(existing.is_paid) === 1 || isAdminFlag === 1 ? 1 : 0;
+
           return jsonResponse({
             ok: true,
             created: false,
             member_number: existing.member_number || String(existing.id),
             email,
             status: 'Approved',
-            is_paid: Number(existing.is_paid) === 1 ? 1 : 0,
+            is_paid: isPaidFlag,
             created_at: existing.created_at || nowIso,
           });
         }
@@ -540,6 +544,7 @@ export default {
           .run();
 
         const isAdminFlag = Number(user.is_admin) === 1 || String(user.member_number) === '1' ? 1 : 0;
+        const isPaidFlag = Number(user.is_paid) === 1 || isAdminFlag === 1 ? 1 : 0;
 
         return jsonResponse({
           token,
@@ -548,7 +553,7 @@ export default {
           member_number: user.member_number || String(user.id),
           status: user.status || 'Approved',
           is_admin: isAdminFlag,
-          is_paid: Number(user.is_paid) === 1 ? 1 : 0,
+          is_paid: isPaidFlag,
           created_at: user.created_at || nowIso,
           google_verified: Number(user.google_verified) === 1 || /@(gmail|googlemail)\.com$/i.test(user.email) ? 1 : 0,
         });
@@ -1063,23 +1068,18 @@ export default {
 
       if (path === '/api/admin/user-paid' && request.method === 'POST') {
         const body = await request.json();
-        if (body.is_paid) {
-          const targetUser = await db.prepare('SELECT email, google_verified FROM users WHERE id = ?').bind(body.userId).first();
-          const hasGoogle = targetUser && (Number(targetUser.google_verified) === 1 || /@(gmail|googlemail)\.com$/i.test(targetUser.email));
-          if (!hasGoogle) {
-            return jsonResponse(
-              { error: 'A Google/Gmail address is required before upgrading a member to Paid status.' },
-              400
-            );
-          }
-        }
         await db.prepare('UPDATE users SET is_paid = ? WHERE id = ?').bind(body.is_paid ? 1 : 0, body.userId).run();
         return jsonResponse({ ok: true });
       }
 
       if (path === '/api/admin/user-admin' && request.method === 'POST') {
         const body = await request.json();
-        await db.prepare('UPDATE users SET is_admin = ? WHERE id = ?').bind(body.is_admin ? 1 : 0, body.userId).run();
+        const makeAdmin = body.is_admin ? 1 : 0;
+        if (makeAdmin) {
+          await db.prepare('UPDATE users SET is_admin = 1, is_paid = 1 WHERE id = ?').bind(body.userId).run();
+        } else {
+          await db.prepare('UPDATE users SET is_admin = 0 WHERE id = ?').bind(body.userId).run();
+        }
         return jsonResponse({ ok: true });
       }
 
