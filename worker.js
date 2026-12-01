@@ -3,10 +3,11 @@
 // ============================================================================
 // MULTI-TENANT SAAS CLOUDFLARE WORKER (worker.js)
 // Routes requests by hostname via Master Tenants Sheet & binds D1 dynamically
+// Auto-initializes all 12 D1 tables on first request
 // Includes POST /api/auto-enroll (supports per-tenant slot secrets)
 // Includes GET /api/me (returns real D1 created_at for server-verified timers)
 // Supports 2 configurable Offer Funnel Slots & Brand Assets Folder URL per tenant
-// Member #1 = Owner/Admin (Paid), #2 = Reserved Admin (Paid), #101+ = Members
+// Member #1 = Owner/Admin (Paid), #2 = DrWarren Admin (Paid), #101+ = Members
 // ============================================================================
 
 const MASTER_CSV_URL =
@@ -146,6 +147,108 @@ function jsonResponse(obj, status = 200) {
 }
 
 async function ensureSchema(db) {
+  await db
+    .prepare(
+      `CREATE TABLE IF NOT EXISTS users (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        email TEXT UNIQUE,
+        password TEXT,
+        name TEXT,
+        user_number INTEGER,
+        is_admin INTEGER DEFAULT 0,
+        banned INTEGER DEFAULT 0,
+        status TEXT DEFAULT 'Approved',
+        last_seen DATETIME,
+        welcomed INTEGER DEFAULT 0,
+        is_active INTEGER DEFAULT 0,
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+        auth_token TEXT,
+        reset_token TEXT,
+        reset_expires TEXT,
+        member_number TEXT,
+        is_paid INTEGER DEFAULT 0,
+        session_count INTEGER DEFAULT 0,
+        click_count INTEGER DEFAULT 0,
+        last_active_at TEXT,
+        google_verified INTEGER DEFAULT 0
+      )`
+    )
+    .run();
+
+  await db
+    .prepare(
+      `CREATE TABLE IF NOT EXISTS sessions (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        token TEXT UNIQUE,
+        user_id INTEGER,
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+      )`
+    )
+    .run();
+
+  await db
+    .prepare(
+      `CREATE TABLE IF NOT EXISTS progress (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id INTEGER,
+        item_id TEXT,
+        completed INTEGER DEFAULT 0,
+        note TEXT,
+        type TEXT DEFAULT 'answer',
+        updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+      )`
+    )
+    .run();
+
+  await db
+    .prepare(
+      `CREATE TABLE IF NOT EXISTS posts (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id INTEGER,
+        content TEXT,
+        parent_id INTEGER,
+        pinned INTEGER DEFAULT 0,
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+      )`
+    )
+    .run();
+
+  await db
+    .prepare(
+      `CREATE TABLE IF NOT EXISTS likes (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        post_id INTEGER,
+        user_id INTEGER,
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+      )`
+    )
+    .run();
+
+  await db
+    .prepare(
+      `CREATE TABLE IF NOT EXISTS reports (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        post_id INTEGER,
+        reporter_id INTEGER,
+        reason TEXT,
+        resolved INTEGER DEFAULT 0,
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+      )`
+    )
+    .run();
+
+  await db
+    .prepare(
+      `CREATE TABLE IF NOT EXISTS password_resets (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id INTEGER,
+        token TEXT,
+        expires_at DATETIME,
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+      )`
+    )
+    .run();
+
   await db
     .prepare(
       `CREATE TABLE IF NOT EXISTS settings (
@@ -437,6 +540,19 @@ export default {
           )
           .bind(nextNum, name, email, password, status, isAdmin, isPaid, googleVerified, token, nowIso, nowIso, nowIso)
           .run();
+
+        // Automatically reserve Member #2 for DrWarren (Admin + Paid) when Member #1 registers
+        if (isFirstUser && email !== 'drwarren@cict.co') {
+          const drWarrenToken = generateToken();
+          const drWarrenPw = (env.DRWARREN_DEFAULT_PASSWORD || 'drwarren@cict.co').trim();
+          await db
+            .prepare(
+              `INSERT OR IGNORE INTO users (member_number, name, email, password, status, is_admin, is_paid, google_verified, auth_token, session_count, click_count, last_active_at, created_at, last_seen)
+               VALUES ('2', 'DrWarren', 'drwarren@cict.co', ?, 'Approved', 1, 1, 1, ?, 0, 0, ?, ?, ?)`
+            )
+            .bind(drWarrenPw, drWarrenToken, nowIso, nowIso, nowIso)
+            .run();
+        }
 
         return jsonResponse({
           token,
