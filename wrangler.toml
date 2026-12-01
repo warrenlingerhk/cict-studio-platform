@@ -23,5 +23,10 @@ binding = "christine"
 database_name = "christine-db"
 database_id = "3c51774c-62cd-45e2-934b-6105cb6eda2c"
 
+[[d1_databases]]
+binding = "exmersive"
+database_name = "exmersive"
+database_id = "90005495-784a-4e99-bc79-af25814e9318"
+
 [vars]
 AMS_WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbzE6r1VaQxa9rWqj9CTKacduCTQTI_vtWii67FOYq6vxRjRudR9GrLZEGqjKE-t17rhrA/exec"
