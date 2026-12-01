@@ -226,10 +226,26 @@
       flex-direction: column;
       gap: 5px;
     }
+    .setup-label-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
     .setup-field label {
       font-weight: 700;
       font-size: 0.88rem;
       color: var(--primary);
+    }
+    .folder-open-link {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--primary);
+      text-decoration: underline;
+      white-space: nowrap;
+    }
+    .folder-open-link:hover {
+      color: var(--accent);
     }
     .setup-field .hint {
       font-size: 0.78rem;
@@ -498,6 +514,14 @@
             <label for="set-hero-points">Hero Sub-Points</label>
             <div class="hint">List up to three bullet points highlighting key client outcomes (separated by a pipe | symbol).</div>
             <input type="text" id="set-hero-points" placeholder="e.g. Scale your legacy.|Share your success.|Spread your word.">
+          </div>
+          <div class="setup-field">
+            <div class="setup-label-row">
+              <label for="set-assets-folder-url">Brand Assets Folder URL</label>
+              <a id="open-assets-folder-link" class="folder-open-link" href="#" target="_blank" rel="noopener" style="display:none;">Open Folder ↗</a>
+            </div>
+            <div class="hint">Save your logo, favicon, and course images inside this Google Drive folder.</div>
+            <input type="text" id="set-assets-folder-url" placeholder="https://drive.google.com/drive/folders/..." oninput="updateAssetsFolderLink()">
           </div>
           <div class="setup-field">
             <label for="set-logo-url">Header Logo URL</label>
@@ -822,6 +846,20 @@
       }
     }
 
+    function updateAssetsFolderLink() {
+      const input = document.getElementById('set-assets-folder-url');
+      const link = document.getElementById('open-assets-folder-link');
+      if (!input || !link) return;
+      const val = input.value.trim();
+      if (val && /^https?:\/\//i.test(val)) {
+        link.href = val;
+        link.style.display = 'inline';
+      } else {
+        link.href = '#';
+        link.style.display = 'none';
+      }
+    }
+
     function applyTheme(s) {
       if (!s) return;
       if (s.primary_color) document.documentElement.style.setProperty('--primary', s.primary_color);
@@ -868,6 +906,8 @@
         document.getElementById('set-tagline').value = s.tagline || '';
         document.getElementById('set-hero-title').value = s.hero_title || '';
         document.getElementById('set-hero-points').value = s.hero_points || '';
+        document.getElementById('set-assets-folder-url').value = s.assets_folder_url || '';
+        updateAssetsFolderLink();
         document.getElementById('set-logo-url').value = s.logo_url || '';
         document.getElementById('set-favicon-url').value = s.favicon_url || '';
         document.getElementById('set-support-email').value = s.support_email || '';
@@ -932,271 +972,8 @@
         tagline: document.getElementById('set-tagline').value.trim(),
         hero_title: document.getElementById('set-hero-title').value.trim(),
         hero_points: document.getElementById('set-hero-points').value.trim(),
+        assets_folder_url: document.getElementById('set-assets-folder-url').value.trim(),
         logo_url: document.getElementById('set-logo-url').value.trim(),
         favicon_url: document.getElementById('set-favicon-url').value.trim(),
         primary_color: document.getElementById('set-primary-color').value.trim(),
-        accent_color: document.getElementById('set-accent-color').value.trim(),
-        bg_color: document.getElementById('set-bg-color').value.trim(),
-        support_email: document.getElementById('set-support-email').value.trim(),
-        email_signing_name: document.getElementById('set-email-signing-name').value.trim(),
-        // Offer Slot 1
-        offer_1_enabled: document.getElementById('o1-enabled').value,
-        offer_1_title: document.getElementById('o1-title').value.trim(),
-        offer_1_subtitle: document.getElementById('o1-subtitle').value.trim(),
-        offer_1_bullets: document.getElementById('o1-bullets').value.trim(),
-        offer_1_timer_mins: String(Math.max(0, parseInt(document.getElementById('o1-timer').value, 10) || 0)),
-        offer_1_fast_price: document.getElementById('o1-fast-price').value.trim(),
-        offer_1_fast_url: document.getElementById('o1-fast-url').value.trim(),
-        offer_1_reg_price: document.getElementById('o1-reg-price').value.trim(),
-        offer_1_reg_url: document.getElementById('o1-reg-url').value.trim(),
-        offer_1_secret: document.getElementById('o1-secret').value.trim(),
-        // Offer Slot 2
-        offer_2_enabled: document.getElementById('o2-enabled').value,
-        offer_2_title: document.getElementById('o2-title').value.trim(),
-        offer_2_subtitle: document.getElementById('o2-subtitle').value.trim(),
-        offer_2_bullets: document.getElementById('o2-bullets').value.trim(),
-        offer_2_timer_mins: String(Math.max(0, parseInt(document.getElementById('o2-timer').value, 10) || 0)),
-        offer_2_fast_price: document.getElementById('o2-fast-price').value.trim(),
-        offer_2_fast_url: document.getElementById('o2-fast-url').value.trim(),
-        offer_2_reg_price: document.getElementById('o2-reg-price').value.trim(),
-        offer_2_reg_url: document.getElementById('o2-reg-url').value.trim(),
-        offer_2_secret: document.getElementById('o2-secret').value.trim(),
-      };
-
-      try {
-        const res = await fetch('/api/admin/settings', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': 'Bearer ' + token
-          },
-          body: JSON.stringify(payload)
-        });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error || 'Failed to save settings');
-
-        applyTheme(payload);
-        updateOfferBadges();
-        statusEls.forEach(el => {
-          el.style.color = 'var(--green)';
-          el.textContent = '✓ All settings & offer slots saved!';
-        });
-      } catch (err) {
-        statusEls.forEach(el => {
-          el.style.color = 'var(--red)';
-          el.textContent = err.message;
-        });
-      } finally {
-        btns.forEach(b => { b.disabled = false; b.textContent = 'Save & Publish Settings'; });
-      }
-    }
-
-    async function loadUsers() {
-      const token = localStorage.getItem('token');
-      if (!token) {
-        window.location.href = '/';
-        return;
-      }
-
-      try {
-        const res = await fetch('/api/admin/users', {
-          headers: { 'Authorization': 'Bearer ' + token }
-        });
-        const data = await res.json();
-        if (!res.ok) {
-          alert(data.error || 'Access denied.');
-          window.location.href = '/';
-          return;
-        }
-
-        ALL_USERS = data.users || [];
-        updateMetrics(ALL_USERS, data.total_posts || 0);
-        renderMembers();
-      } catch (err) {
-        document.getElementById('members-list').innerHTML =
-          `<div class="empty-state">Error loading members: ${escapeHtml(err.message)}</div>`;
-      }
-    }
-
-    function updateMetrics(users, totalPosts) {
-      const total = users.length;
-      const nowMs = Date.now();
-      let totalClicks = 0;
-      let totalSessions = 0;
-      let active5m = 0;
-      let activeEver = 0;
-      let paidCount = 0;
-
-      for (const u of users) {
-        const clicks = Number(u.click_count) || 0;
-        const sessions = Number(u.session_count) || 0;
-        totalClicks += clicks;
-        totalSessions += sessions;
-        if (Number(u.is_paid) === 1) paidCount++;
-        if (sessions > 0 || clicks > 0) activeEver++;
-
-        const seenMs = u.last_seen ? Date.parse(u.last_seen) : 0;
-        if (seenMs && nowMs - seenMs <= 5 * 60 * 1000) {
-          active5m++;
-        }
-      }
-
-      const activeRate = total > 0 ? Math.round((activeEver / total) * 100) : 0;
-      const avgSessions = total > 0 ? (totalSessions / total).toFixed(1) : '0.0';
-      const avgClicks = totalSessions > 0 ? (totalClicks / totalSessions).toFixed(1) : '0.0';
-
-      document.getElementById('m-total-users').textContent = total;
-      document.getElementById('m-total-clicks').textContent = totalClicks;
-      document.getElementById('m-total-posts').textContent = totalPosts;
-      document.getElementById('m-active-5m').textContent = active5m;
-      document.getElementById('m-paid-users').textContent = paidCount;
-      document.getElementById('m-active-rate').textContent = activeRate + '%';
-      document.getElementById('m-avg-sessions').textContent = avgSessions;
-      document.getElementById('m-avg-clicks').textContent = avgClicks;
-    }
-
-    function setFilter(filter, btnEl) {
-      CURRENT_FILTER = filter;
-      document.querySelectorAll('.filter-pill').forEach(p => p.classList.remove('active'));
-      btnEl.classList.add('active');
-      renderMembers();
-    }
-
-    function renderMembers() {
-      const container = document.getElementById('members-list');
-      let list = ALL_USERS;
-
-      if (CURRENT_FILTER === 'Approved') {
-        list = ALL_USERS.filter(u => u.status === 'Approved');
-      } else if (CURRENT_FILTER === 'Pending') {
-        list = ALL_USERS.filter(u => (u.status || 'Pending') === 'Pending');
-      } else if (CURRENT_FILTER === 'paid') {
-        list = ALL_USERS.filter(u => Number(u.is_paid) === 1);
-      }
-
-      if (list.length === 0) {
-        container.innerHTML = '<div class="empty-state">No members match this filter.</div>';
-        return;
-      }
-
-      container.innerHTML = list.map(u => {
-        const num = u.member_number || u.id;
-        const status = u.status || 'Pending';
-        const statusClass = status.toLowerCase();
-        const isPaid = Number(u.is_paid) === 1;
-        const isAdmin = Number(u.is_admin) === 1 || String(num) === '1';
-        const joined = u.created_at ? String(u.created_at).slice(0, 10) : '';
-
-        return `
-          <div class="member-card">
-            <div class="member-main">
-              <div class="member-top">
-                <span class="member-num">#${escapeHtml(num)}</span>
-                <span class="member-name">${escapeHtml(u.name)}</span>
-                <span class="badge ${escapeHtml(statusClass)}">${escapeHtml(status)}</span>
-                <span class="badge ${isPaid ? 'paid' : 'free'}">${isPaid ? 'Paid' : 'Free'}</span>
-                ${isAdmin ? '<span class="badge admin">Admin</span>' : ''}
-              </div>
-              <div class="member-meta">
-                <span class="stat-chip">Sessions ${Number(u.session_count) || 0}</span>
-                <span class="stat-chip">Clicks ${Number(u.click_count) || 0}</span>
-                <span class="stat-chip">Posts ${Number(u.post_count) || 0}</span>
-                <span class="stat-chip">Modules ${Number(u.modules_done) || 0}</span>
-                <span class="stat-chip">Lessons ${Number(u.lessons_done) || 0}</span>
-                <span>${escapeHtml(u.email)} · joined ${escapeHtml(joined)}</span>
-              </div>
-            </div>
-            <div class="member-actions">
-              ${status !== 'Approved' ? `<button class="btn small primary" onclick="updateUserStatus(${u.id}, 'Approved')">Approve</button>` : ''}
-              ${status === 'Approved' && String(num) !== '1' ? `<button class="btn small" onclick="updateUserStatus(${u.id}, 'Pending')">Set Pending</button>` : ''}
-              <button class="btn small" onclick="toggleUserPaid(${u.id}, ${isPaid ? 0 : 1})">${isPaid ? 'Set Free' : 'Make Paid'}</button>
-              ${String(num) !== '1' ? `<button class="btn small" onclick="toggleUserAdmin(${u.id}, ${isAdmin ? 0 : 1})">${isAdmin ? 'Remove Admin' : 'Make Admin'}</button>` : ''}
-              <button class="btn small danger" onclick="resetUserPassword(${u.id}, '${escapeHtml(u.email)}')">Reset PW</button>
-            </div>
-          </div>
-        `;
-      }).join('');
-    }
-
-    async function adminPost(endpoint, payload) {
-      const token = localStorage.getItem('token');
-      const res = await fetch(endpoint, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': 'Bearer ' + token
-        },
-        body: JSON.stringify(payload)
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Action failed');
-      return data;
-    }
-
-    async function updateUserStatus(userId, status) {
-      try {
-        await adminPost('/api/admin/user-status', { userId, status });
-        await loadUsers();
-      } catch (e) {
-        alert(e.message);
-      }
-    }
-
-    async function toggleUserPaid(userId, is_paid) {
-      try {
-        await adminPost('/api/admin/user-paid', { userId, is_paid });
-        await loadUsers();
-      } catch (e) {
-        alert(e.message);
-      }
-    }
-
-    async function toggleUserAdmin(userId, is_admin) {
-      try {
-        await adminPost('/api/admin/user-admin', { userId, is_admin });
-        await loadUsers();
-      } catch (e) {
-        alert(e.message);
-      }
-    }
-
-    async function resetUserPassword(userId, email) {
-      if (!confirm(`Reset password for ${email} back to their email address?`)) return;
-      try {
-        await adminPost('/api/admin/reset-password', { userId });
-        alert(`Password reset to ${email}`);
-      } catch (e) {
-        alert(e.message);
-      }
-    }
-
-    async function syncMembersSheet() {
-      const btn = document.getElementById('sync-btn');
-      btn.disabled = true;
-      btn.textContent = 'Syncing...';
-      try {
-        const data = await adminPost('/api/admin/sync-members', {});
-        alert(data.message || 'Members synced to Google Sheet!');
-      } catch (e) {
-        alert(e.message);
-      } finally {
-        btn.disabled = false;
-        btn.textContent = 'Sync Members Sheet';
-      }
-    }
-
-    if (localStorage.getItem('admin_setup_collapsed') === '1') {
-      document.getElementById('setup-card').classList.add('collapsed');
-    }
-    if (localStorage.getItem('admin_offer1_collapsed') === '0') {
-      document.getElementById('offer-1-card').classList.remove('collapsed');
-    }
-    if (localStorage.getItem('admin_offer2_collapsed') === '0') {
-      document.getElementById('offer-2-card').classList.remove('collapsed');
-    }
-
-    loadConfig();
-    loadUsers();
-  </script>
-</body>
-</html>
+        accent_color: document
