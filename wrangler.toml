@@ -32,7 +32,7 @@ database_name = "exmersive"
 database_id = "90005495-784a-4e99-bc79-af25814e9318"
 
 [[d1_databases]]
-binding = "LEGACYVIP_DB"
+binding = "legacyvip"
 database_id = "9c3e42bc-2eed-4ad0-b017-8c6dd2e4eab6"
 
 [vars]
