@@ -1,3 +1,5 @@
+
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -213,14 +215,49 @@
       font-size: 0.92rem;
       margin: 14px 0 20px;
     }
-    .setup-subsection-title {
+
+    /* NESTED COLLAPSIBLE BOX FOR OTHER COURSE LINKS */
+    .nested-card {
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      background: #F8FAFC;
+      margin-bottom: 22px;
+      overflow: hidden;
+    }
+    .nested-header {
+      padding: 13px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      user-select: none;
+      background: #F8FAFC;
+    }
+    .nested-header:hover {
+      background: #F1F5F9;
+    }
+    .nested-header h3 {
       font-size: 0.95rem;
       font-weight: 700;
       color: var(--primary);
-      margin: 6px 0 12px;
-      padding-top: 16px;
-      border-top: 1px solid var(--border);
     }
+    .nested-chevron {
+      color: var(--accent);
+      font-size: 0.85rem;
+      transition: transform 0.2s ease;
+    }
+    .nested-card.collapsed .nested-chevron {
+      transform: rotate(180deg);
+    }
+    .nested-body {
+      padding: 16px 18px 6px;
+      border-top: 1px solid var(--border);
+      background: #FFFFFF;
+    }
+    .nested-card.collapsed .nested-body {
+      display: none;
+    }
+
     .setup-grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
@@ -575,39 +612,49 @@
           </div>
         </div>
 
-        <h3 class="setup-subsection-title">Other Course Links (Up to 3 Extra Courses)</h3>
-        <p class="setup-intro" style="margin-top:0;">Link up to three other courses so members can switch between your sites easily.</p>
-
-        <div class="setup-grid">
-          <div class="setup-field">
-            <label for="set-other-course-1-name">Other Course 1 Name</label>
-            <div class="hint">Display name shown on your site for Course 1.</div>
-            <input type="text" id="set-other-course-1-name" placeholder="e.g. Advanced Coaching Mastery">
+        <!-- NESTED COLLAPSIBLE OTHER COURSE LINKS (COLLAPSED BY DEFAULT) -->
+        <div class="nested-card collapsed" id="other-courses-nested">
+          <div class="nested-header" onclick="toggleCard('other-courses-nested', 'admin_other_courses_collapsed')">
+            <div class="setup-title-wrap">
+              <h3>Other Course Links (Up to 3 Extra Courses)</h3>
+              <span class="setup-badge" id="other-courses-count-badge">Optional</span>
+            </div>
+            <span class="nested-chevron">▲</span>
           </div>
-          <div class="setup-field">
-            <label for="set-other-course-1-url">Other Course 1 URL</label>
-            <div class="hint">Full web link to Course 1.</div>
-            <input type="text" id="set-other-course-1-url" placeholder="https://course2.yourdomain.com">
-          </div>
-          <div class="setup-field">
-            <label for="set-other-course-2-name">Other Course 2 Name</label>
-            <div class="hint">Display name shown on your site for Course 2.</div>
-            <input type="text" id="set-other-course-2-name" placeholder="e.g. Client Growth Bootcamp">
-          </div>
-          <div class="setup-field">
-            <label for="set-other-course-2-url">Other Course 2 URL</label>
-            <div class="hint">Full web link to Course 2.</div>
-            <input type="text" id="set-other-course-2-url" placeholder="https://course3.yourdomain.com">
-          </div>
-          <div class="setup-field">
-            <label for="set-other-course-3-name">Other Course 3 Name</label>
-            <div class="hint">Display name shown on your site for Course 3.</div>
-            <input type="text" id="set-other-course-3-name" placeholder="e.g. Certification Alumni Hub">
-          </div>
-          <div class="setup-field">
-            <label for="set-other-course-3-url">Other Course 3 URL</label>
-            <div class="hint">Full web link to Course 3.</div>
-            <input type="text" id="set-other-course-3-url" placeholder="https://course4.yourdomain.com">
+          <div class="nested-body">
+            <p class="setup-intro" style="margin-top:0;">Link up to three other courses so members can switch between your sites easily.</p>
+            <div class="setup-grid">
+              <div class="setup-field">
+                <label for="set-other-course-1-name">Other Course 1 Name</label>
+                <div class="hint">Display name shown on your site for Course 1.</div>
+                <input type="text" id="set-other-course-1-name" placeholder="e.g. Advanced Coaching Mastery">
+              </div>
+              <div class="setup-field">
+                <label for="set-other-course-1-url">Other Course 1 URL</label>
+                <div class="hint">Full web link to Course 1.</div>
+                <input type="text" id="set-other-course-1-url" placeholder="https://course2.yourdomain.com">
+              </div>
+              <div class="setup-field">
+                <label for="set-other-course-2-name">Other Course 2 Name</label>
+                <div class="hint">Display name shown on your site for Course 2.</div>
+                <input type="text" id="set-other-course-2-name" placeholder="e.g. Client Growth Bootcamp">
+              </div>
+              <div class="setup-field">
+                <label for="set-other-course-2-url">Other Course 2 URL</label>
+                <div class="hint">Full web link to Course 2.</div>
+                <input type="text" id="set-other-course-2-url" placeholder="https://course3.yourdomain.com">
+              </div>
+              <div class="setup-field">
+                <label for="set-other-course-3-name">Other Course 3 Name</label>
+                <div class="hint">Display name shown on your site for Course 3.</div>
+                <input type="text" id="set-other-course-3-name" placeholder="e.g. Certification Alumni Hub">
+              </div>
+              <div class="setup-field">
+                <label for="set-other-course-3-url">Other Course 3 URL</label>
+                <div class="hint">Full web link to Course 3.</div>
+                <input type="text" id="set-other-course-3-url" placeholder="https://course4.yourdomain.com">
+              </div>
+            </div>
           </div>
         </div>
 
@@ -921,6 +968,19 @@
       }
     }
 
+    function updateOtherCoursesBadge() {
+      const badge = document.getElementById('other-courses-count-badge');
+      if (!badge) return;
+      let count = 0;
+      for (let i = 1; i <= 3; i++) {
+        const n = document.getElementById(`set-other-course-${i}-name`).value.trim();
+        const u = document.getElementById(`set-other-course-${i}-url`).value.trim();
+        if (n && u) count++;
+      }
+      badge.textContent = count > 0 ? `${count} Linked` : 'Optional';
+      badge.classList.toggle('live', count > 0);
+    }
+
     function applyTheme(s) {
       if (!s) return;
       if (s.primary_color) document.documentElement.style.setProperty('--primary', s.primary_color);
@@ -982,6 +1042,7 @@
         document.getElementById('set-other-course-2-url').value = s.other_course_2_url || '';
         document.getElementById('set-other-course-3-name').value = s.other_course_3_name || '';
         document.getElementById('set-other-course-3-url').value = s.other_course_3_url || '';
+        updateOtherCoursesBadge();
 
         if (s.primary_color) {
           document.getElementById('set-primary-color').value = s.primary_color;
@@ -1095,6 +1156,7 @@
 
         applyTheme(payload);
         updateAssetsFolderLink();
+        updateOtherCoursesBadge();
         updateOfferBadges();
         statusEls.forEach(el => {
           el.style.color = 'var(--green)';
@@ -1307,6 +1369,9 @@
     // Collapsed by default; only expand if user previously saved '0'
     if (localStorage.getItem('admin_setup_collapsed') === '0') {
       document.getElementById('setup-card').classList.remove('collapsed');
+    }
+    if (localStorage.getItem('admin_other_courses_collapsed') === '0') {
+      document.getElementById('other-courses-nested').classList.remove('collapsed');
     }
     if (localStorage.getItem('admin_offer1_collapsed') === '0') {
       document.getElementById('offer-1-card').classList.remove('collapsed');
