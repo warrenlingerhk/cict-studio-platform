@@ -1090,7 +1090,13 @@ export default {
             chat_template_kwargs: { enable_thinking: false },
           },
           {
-            gateway: { id: 'default' },
+            gateway: {
+              id: 'default',
+              metadata: {
+                user_id: String(user.id),
+                domain: tenant.domain,
+              },
+            },
           }
         );
 
