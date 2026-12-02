@@ -1,9 +1,12 @@
+
+
 // ============================================================================
 // MULTI-TENANT SAAS CLOUDFLARE WORKER (worker.js)
 // Routes requests by hostname via Master Tenants Sheet & binds D1 dynamically
 // Auto-initializes all 13 D1 tables (including per-domain site_access)
 // Includes POST /api/auto-enroll (supports per-tenant slot secrets)
 // Includes GET /api/me (returns real D1 created_at & per-domain is_paid)
+// Includes POST /api/ai-coach (per-domain Paid Cloudflare Workers AI Coach)
 // Supports 2 Offer Funnel Slots, Assets Folder URL, and 3 Other Course Links
 // Member #1 = Owner/Admin (Paid), #2 = DrWarren Admin (Paid), #101+ = Members
 // ============================================================================
@@ -1035,6 +1038,68 @@ export default {
           counts,
           totalVoters,
         });
+      }
+
+      // 8d. POST /api/ai-coach (Per-Domain Paid & Admin Members Only — Cloudflare Workers AI)
+      if (path === '/api/ai-coach' && request.method === 'POST') {
+        const user = await getAuthUser(request, db);
+        if (!user) return jsonResponse({ error: 'Please log in first.' }, 401);
+
+        const isPaidFlag = await getEffectiveIsPaid(db, user, tenant.domain);
+        if (isPaidFlag !== 1) {
+          return jsonResponse(
+            { error: 'Paid Members Only — Upgrade on this site to use the built-in AI Coach.' },
+            403
+          );
+        }
+
+        if (!env.AI) {
+          return jsonResponse({ error: 'Workers AI binding (AI) is not configured on this Worker.' }, 500);
+        }
+
+        const body = await request.json().catch(() => ({}));
+        const history = Array.isArray(body.messages) ? body.messages : [];
+        const moduleContext = String(body.module_context || '').trim();
+
+        if (history.length === 0) {
+          return jsonResponse({ error: 'Message is required.' }, 400);
+        }
+
+        const systemPrompt = [
+          'You are a warm, incisive Legacy & Optimal Flow Coach guiding seasoned coaches (ages 58-64) to document their life work, good deeds, rites of passage, and sacred rituals.',
+          'Keep responses concise, grounded, and thought-provoking. Gently challenge vague answers and ask one sharp follow-up question at a time.',
+          moduleContext ? `Current Lesson/Module Context: ${moduleContext}` : '',
+        ]
+          .filter(Boolean)
+          .join('\n');
+
+        const messages = [
+          { role: 'system', content: systemPrompt },
+          ...history.map((m) => ({
+            role: m.role === 'assistant' || m.role === 'model' ? 'assistant' : 'user',
+            content: String(m.text || m.content || ''),
+          })),
+        ];
+
+        const model = (env.AI_MODEL || '@cf/google/gemma-4-26b-a4b-it').trim();
+
+        const result = await env.AI.run(
+          model,
+          {
+            messages,
+            chat_template_kwargs: { enable_thinking: false },
+          },
+          {
+            gateway: { id: 'default' },
+          }
+        );
+
+        const reply =
+          result?.response ||
+          result?.choices?.[0]?.message?.content ||
+          '';
+
+        return jsonResponse({ ok: true, reply });
       }
 
       // ======================================================================
