@@ -953,7 +953,7 @@ function renderHeader() {
     host.innerHTML = `
       <div style="display:flex; align-items:center; gap:8px;">
         ${adminLink}
-        <span class="name-chip" tabindex="0" title="Click to change your name or password" onclick="document.getElementById('change-password-modal').classList.remove('hidden')">${escapeHtml(name)} ${escapeHtml(num)}</span>
+        <span class="name-chip" tabindex="0" aria-label="Click to change your name or password" onclick="document.getElementById('change-password-modal').classList.remove('hidden')">${escapeHtml(name)} ${escapeHtml(num)}</span>
         <button class="btn small ghost" onclick="logout()">Log out</button>
       </div>
     `;
