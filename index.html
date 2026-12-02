@@ -56,8 +56,65 @@
     .btn.cta { background: var(--accent); color: #fff; box-shadow: 0 4px 0 rgba(0,0,0,.15); }
     .btn.primary { background: var(--primary); color: #fff; }
     .btn.danger { background: #fee2e2; color: var(--red); border: 1.5px solid #fecaca; }
-    .name-chip { background: #fff; border: 2px solid var(--primary); color: var(--primary); border-radius: 999px; padding: 7px 18px; font-size: .88rem; font-weight: 800; cursor: pointer; transition: transform .15s, background .15s; display: inline-flex; align-items: center; }
+
+    /* Name Pill + Hover Tooltip */
+    .name-chip {
+      position: relative;
+      background: #fff;
+      border: 2px solid var(--primary);
+      color: var(--primary);
+      border-radius: 999px;
+      padding: 7px 18px;
+      font-size: .88rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform .15s, background .15s;
+      display: inline-flex;
+      align-items: center;
+    }
     .name-chip:hover { transform: translateY(-2px); background: var(--lightBlue); }
+    .name-chip::after {
+      content: 'Click to change your name or password';
+      position: absolute;
+      top: calc(100% + 10px);
+      left: 50%;
+      transform: translateX(-50%) translateY(-4px);
+      background: var(--primary);
+      color: #fff;
+      font-size: .78rem;
+      font-weight: 700;
+      white-space: nowrap;
+      padding: 7px 12px;
+      border-radius: 8px;
+      box-shadow: 0 6px 18px rgba(0,0,0,.18);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .15s ease, transform .15s ease;
+      z-index: 80;
+    }
+    .name-chip::before {
+      content: '';
+      position: absolute;
+      top: calc(100% + 4px);
+      left: 50%;
+      transform: translateX(-50%);
+      border: 6px solid transparent;
+      border-bottom-color: var(--primary);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .15s ease;
+      z-index: 80;
+    }
+    .name-chip:hover::after,
+    .name-chip:focus-visible::after {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+    .name-chip:hover::before,
+    .name-chip:focus-visible::before {
+      opacity: 1;
+    }
+
     .layout { display: grid; grid-template-columns: 1.2fr .8fr; gap: 28px; padding: 26px 0 70px; align-items: start; }
     .card { background: #fff; border-radius: 18px; box-shadow: 0 8px 24px rgba(0,0,0,.08); }
     .hero { overflow: hidden; display: grid; grid-template-columns: 1.2fr .8fr; }
@@ -669,6 +726,20 @@
   </div>
 </div>
 
+<!-- One-Time Welcome & Account Tip Modal -->
+<div id="welcome-account-modal" class="modal-overlay hidden" onclick="if(event.target===this)this.classList.add('hidden')">
+  <div class="modal-box" style="text-align: left; border-top: 6px solid var(--accent);">
+    <h3 id="welcome-modal-title" style="color: var(--primary); margin-bottom: 10px;">Welcome!</h3>
+    <p style="color: #334155; font-size: .98rem; line-height: 1.6; margin-bottom: 16px;">
+      Quick tip: You can update your <strong>display name</strong> or <strong>change your password</strong> anytime by clicking your name pill in the top-right corner of the page.
+    </p>
+    <div style="display:flex; gap:10px; justify-content:flex-end; flex-wrap:wrap; margin-top:18px;">
+      <button type="button" class="btn ghost small" onclick="document.getElementById('welcome-account-modal').classList.add('hidden')">Got It</button>
+      <button type="button" class="btn cta small" onclick="openChangePasswordFromWelcome()">Change Name / Password Now</button>
+    </div>
+  </div>
+</div>
+
 <!-- Change Name or Password Modal -->
 <div id="change-password-modal" class="modal-overlay hidden" onclick="if(event.target===this)this.classList.add('hidden')">
   <div class="modal-box" style="text-align: left;">
@@ -722,6 +793,23 @@ function isUserAdmin() {
 
 function userHasPaidAccess() {
   return localStorage.getItem('is_paid') === '1' || isUserAdmin();
+}
+
+function maybeShowWelcomeModal(email, name) {
+  const key = 'welcome_seen_' + String(email || '').trim().toLowerCase();
+  if (!email || localStorage.getItem(key) === '1') return;
+  localStorage.setItem(key, '1');
+  const titleEl = document.getElementById('welcome-modal-title');
+  if (titleEl) {
+    titleEl.textContent = name ? `Welcome, ${name}!` : 'Welcome!';
+  }
+  const modal = document.getElementById('welcome-account-modal');
+  if (modal) modal.classList.remove('hidden');
+}
+
+function openChangePasswordFromWelcome() {
+  document.getElementById('welcome-account-modal').classList.add('hidden');
+  document.getElementById('change-password-modal').classList.remove('hidden');
 }
 
 function parseCSV(text) {
@@ -838,7 +926,11 @@ function showAuth(type) {
 }
 
 function logout() {
+  const email = localStorage.getItem('user_email');
+  const seenKey = email ? ('welcome_seen_' + email.trim().toLowerCase()) : '';
+  const wasSeen = seenKey ? localStorage.getItem(seenKey) : null;
   localStorage.clear();
+  if (seenKey && wasSeen) localStorage.setItem(seenKey, wasSeen);
   USER_CREATED_AT_MS = 0;
   showHome();
 }
@@ -861,7 +953,7 @@ function renderHeader() {
     host.innerHTML = `
       <div style="display:flex; align-items:center; gap:8px;">
         ${adminLink}
-        <span class="name-chip" onclick="document.getElementById('change-password-modal').classList.remove('hidden')">${escapeHtml(name)} ${escapeHtml(num)}</span>
+        <span class="name-chip" tabindex="0" title="Click to change your name or password" onclick="document.getElementById('change-password-modal').classList.remove('hidden')">${escapeHtml(name)} ${escapeHtml(num)}</span>
         <button class="btn small ghost" onclick="logout()">Log out</button>
       </div>
     `;
@@ -2113,6 +2205,7 @@ async function login() {
       localStorage.setItem('is_paid', data.is_paid ? '1' : '0');
       if (data.created_at) localStorage.setItem('user_created_at', data.created_at);
       showHome();
+      maybeShowWelcomeModal(data.email, data.name);
     } else {
       errEl.innerText = data.error || 'Login failed.';
     }
@@ -2150,6 +2243,7 @@ async function signup() {
       localStorage.setItem('is_paid', data.is_paid ? '1' : '0');
       if (data.created_at) localStorage.setItem('user_created_at', data.created_at);
       showHome();
+      maybeShowWelcomeModal(data.email, data.name);
     } else {
       errEl.innerText = data.error || 'Sign-up failed.';
     }
