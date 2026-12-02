@@ -1,3 +1,5 @@
+
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -1676,7 +1678,7 @@ function formatNiceTime(timeStr) {
 }
 
 // ============================================================================
-// CMS PARSER (11-Column Schema + Countdown Block Support)
+// CMS PARSER (11-Column Schema + Countdown & Prompt Block Support)
 // ============================================================================
 
 async function renderLessons() {
@@ -2161,6 +2163,33 @@ function renderCmsBlock(item, mIdx, bIdx) {
       || SAVED_ANSWERS_MAP[`${lessonTab}||${modTitle}||${qText}`]
       || '';
 
+    return `
+      <div class="cms-block">
+        <div class="interactive-card">
+          ${headingHtml}
+          ${item.content ? `<div class="prompt-label" id="ans-q-${uid}">${escapeHtml(item.content)}</div>` : `<div class="hidden" id="ans-q-${uid}">${escapeHtml(item.title)}</div>`}
+          ${isLocked ? `
+            <div class="locked-notice">Paid Members Only — Upgrade your membership to submit answers and receive feedback.</div>
+          ` : `
+            <textarea class="answer-input" id="ans-in-${uid}" placeholder="${escapeHtml(item.extra1 || 'Write your answer here...')}">${escapeHtml(savedVal)}</textarea>
+            <div class="action-row">
+              <button class="btn cta small" id="ans-btn-${uid}" onclick="submitLessonAnswer(${mIdx}, ${bIdx})">Submit Answer</button>
+              <span class="action-status" id="ans-st-${uid}" style="color: var(--green);">${savedVal ? 'Saved to your workbook!' : ''}</span>
+            </div>
+          `}
+        </div>
+      </div>`;
+  }
+
+  if (item.type === 'prompt') {
+    const lessonTab = CURRENT_LESSON ? ('L' + String(CURRENT_LESSON.id).replace(/^L/i, '')) : 'Answers';
+    const modObj = CMS_ITEMS.find(x => x.lesson === CURRENT_LESSON?.id && x.module === item.module);
+    const modTitle = `Module ${item.module}: ${modObj?.name || ('Module ' + item.module)}`;
+    const qText = item.content || item.title;
+    const savedVal = SAVED_ANSWERS_MAP['code||' + item.itemCode]
+      || SAVED_ANSWERS_MAP[`${lessonTab}||${modTitle}||${qText}`]
+      || '';
+
     const copyIconSvg = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>`;
 
     return `
@@ -2282,7 +2311,7 @@ function toggleModule(mIdx) {
 }
 
 // ============================================================================
-// 1-CLICK COPY PROMPT & BUILT-IN PAID AI COACH HELPERS
+// 1-CLICK COPY PROMPT & BUILT-IN AI COACH HELPERS
 // ============================================================================
 window.AI_COACH_THREADS = window.AI_COACH_THREADS || {};
 
