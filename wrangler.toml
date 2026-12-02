@@ -8,6 +8,9 @@ compatibility_date = "2026-01-01"
 directory = "./"
 binding = "ASSETS"
 
+[ai]
+binding = "AI"
+
 [[d1_databases]]
 binding = "DB"
 database_name = "studio-platform-db"
