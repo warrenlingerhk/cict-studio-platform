@@ -33,7 +33,14 @@ database_id = "90005495-784a-4e99-bc79-af25814e9318"
 
 [[d1_databases]]
 binding = "legacyvip"
+database_name = "legacyvip-db"
 database_id = "9c3e42bc-2eed-4ad0-b017-8c6dd2e4eab6"
+
+[[d1_databases]]
+binding = "legacycp"
+database_name = "legacycp-db"
+database_id = "ad54d8c2-b49d-48f5-bef0-c5f187fbcbc3"
+
 
 [vars]
 AMS_WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbzE6r1VaQxa9rWqj9CTKacduCTQTI_vtWii67FOYq6vxRjRudR9GrLZEGqjKE-t17rhrA/exec"
