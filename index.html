@@ -462,6 +462,8 @@
     .exp-box { border: 2px solid #e1e8f0; border-radius: 12px; background: #fff; overflow: hidden; }
     .exp-head { padding: 13px 16px; display: flex; justify-content: space-between; align-items: center; gap: 10px; cursor: pointer; font-weight: 800; color: var(--primary); background: #f8fafc; }
     .exp-head:hover { background: #f1f5f9; }
+    .exp-box.locked .exp-head { cursor: not-allowed; opacity: 0.85; background: #f8fafc; }
+    .exp-box.locked .exp-head:hover { background: #f8fafc; }
     .exp-arrow { color: var(--accent); font-size: .85rem; transition: transform .2s; }
     .exp-box.open .exp-arrow { transform: rotate(180deg); }
     .exp-body { display: none; padding: 16px 18px; border-top: 1px solid #e1e8f0; }
@@ -476,17 +478,7 @@
     .cms-img { max-width: 100%; border-radius: 12px; box-shadow: 0 4px 14px rgba(0,0,0,.08); display: block; }
     .cms-caption { font-style: italic; color: var(--slate); font-size: .88rem; margin-top: 8px; }
 
-    /* Prompt Copy Box & Built-In AI Coach (Designed for effortless 1-click use) */
-    .prompt-copy-box {
-      background: #F8FAFC;
-      border: 1.5px solid #CBD5E1;
-      border-radius: 10px;
-      padding: 13px 15px;
-      margin-bottom: 12px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
+    /* Prompt Copy Box & Built-In AI Coach */
     .prompt-copy-text {
       font-weight: 700;
       color: #1E293B;
@@ -500,6 +492,7 @@
       justify-content: flex-end;
       gap: 8px;
       flex-wrap: wrap;
+      margin-top: 10px;
     }
     .copy-icon-btn {
       display: inline-flex;
@@ -530,7 +523,7 @@
       border: 2px solid var(--accent);
       border-radius: 12px;
       padding: 14px 16px;
-      margin-bottom: 14px;
+      margin: 14px 0;
     }
     .ai-coach-head {
       display: flex;
@@ -546,7 +539,18 @@
       color: var(--primary);
       display: inline-flex;
       align-items: center;
-      gap: 6px;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .ai-runs-pill {
+      background: var(--lightBlue);
+      color: var(--primary);
+      font-size: .74rem;
+      font-weight: 800;
+      padding: 3px 10px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      letter-spacing: .04em;
     }
     .ai-chat-thread {
       margin-top: 12px;
@@ -2080,7 +2084,8 @@ function renderCmsBlock(item, mIdx, bIdx) {
   const uid = `${mIdx}-${bIdx}`;
   CURRENT_BLOCK_ITEMS[uid] = item;
 
-  const isLocked = item.paid && !userHasPaidAccess();
+  const isPaidUser = userHasPaidAccess();
+  const isLocked = item.paid && !isPaidUser;
   const paidBadge = item.paid ? `<span class="paid-pill">Paid</span>` : '';
   const headingHtml = item.title
     ? `<div class="cms-head-row"><h4 class="cms-title">${escapeHtml(item.title)}</h4>${paidBadge}</div>`
@@ -2190,46 +2195,71 @@ function renderCmsBlock(item, mIdx, bIdx) {
       || SAVED_ANSWERS_MAP[`${lessonTab}||${modTitle}||${qText}`]
       || '';
 
+    const maxRuns = isPaidUser ? 6 : 3;
     const copyIconSvg = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>`;
+
+    if (isLocked) {
+      return `
+        <div class="cms-block">
+          <div class="interactive-card">
+            <div class="exp-box locked">
+              <div class="exp-head" title="Paid Members Only">
+                <span>&#128274; ${escapeHtml(item.title || 'AI Prompt Exercise')} ${paidBadge}</span>
+                <span class="exp-arrow">&#128274;</span>
+              </div>
+            </div>
+            <div class="locked-notice">Paid Members Only — Upgrade on this site to expand the full prompt, run the built-in AI Coach, and save your answers to your workbook.</div>
+          </div>
+        </div>`;
+    }
 
     return `
       <div class="cms-block">
         <div class="interactive-card">
-          ${headingHtml}
-          <div class="prompt-copy-box">
-            <div class="prompt-copy-text" id="ans-q-${uid}">${escapeHtml(qText)}</div>
-            <div class="prompt-copy-bar">
-              <button type="button" class="copy-icon-btn" onclick="copyPromptText('${uid}', this)">
-                ${copyIconSvg}
-                <span>Copy Prompt</span>
-              </button>
+          <div class="exp-box" id="prompt-exp-${uid}">
+            <div class="exp-head" onclick="document.getElementById('prompt-exp-${uid}').classList.toggle('open')">
+              <span>${escapeHtml(item.title || 'View Full AI Prompt')} ${paidBadge}</span>
+              <span class="exp-arrow">&#9660;</span>
+            </div>
+            <div class="exp-body">
+              <div class="prompt-copy-text" id="ans-q-${uid}">${escapeHtml(qText)}</div>
+              <div class="prompt-copy-bar">
+                <button type="button" class="copy-icon-btn" onclick="copyPromptText('${uid}', this)">
+                  ${copyIconSvg}
+                  <span>Copy Prompt</span>
+                </button>
+              </div>
             </div>
           </div>
-          ${isLocked ? `
-            <div class="locked-notice">Paid Members Only — Copy this prompt into your own AI, or upgrade on this site to unlock the built-in AI Coach and save your final answer to your workbook.</div>
-          ` : `
-            <div class="ai-coach-box" id="ai-box-${uid}">
-              <div class="ai-coach-head">
-                <span class="ai-coach-label">&#10024; Built-In AI Coach</span>
-                <div style="display:flex; gap:8px; flex-wrap:wrap;">
-                  <button type="button" class="btn cta small" id="ai-run-${uid}" onclick="runPromptWithAiCoach('${uid}')">&#9654; Run Prompt with AI Coach</button>
-                </div>
-              </div>
-              <div class="ai-chat-thread hidden" id="ai-chat-${uid}"></div>
-              <div class="ai-followup-row hidden" id="ai-follow-row-${uid}">
-                <input type="text" class="ai-followup-input" id="ai-follow-in-${uid}" placeholder="Reply to refine with AI Coach (e.g., 'Make this warmer' or paste your notes)..." onkeydown="if(event.key==='Enter'){event.preventDefault();sendAiCoachFollowup('${uid}');}">
-                <button type="button" class="btn primary small" id="ai-follow-btn-${uid}" onclick="sendAiCoachFollowup('${uid}')">Send</button>
-              </div>
-              <div class="action-status" id="ai-st-${uid}" style="color: var(--red); margin-top:6px;"></div>
-            </div>
 
-            <div class="answer-box-label">Your Final Refined Answer (Saved to Workbook):</div>
-            <textarea class="answer-input" id="ans-in-${uid}" placeholder="${escapeHtml(item.extra1 || 'Paste or refine your final answer here...')}">${escapeHtml(savedVal)}</textarea>
-            <div class="action-row">
-              <button class="btn cta small" id="ans-btn-${uid}" onclick="submitLessonAnswer(${mIdx}, ${bIdx})">Submit Answer</button>
-              <span class="action-status" id="ans-st-${uid}" style="color: var(--green);">${savedVal ? 'Saved to your workbook!' : ''}</span>
+          <div class="ai-coach-box" id="ai-box-${uid}">
+            <div class="ai-coach-head">
+              <span class="ai-coach-label">
+                &#10024; Built-In AI Coach
+                <span class="ai-runs-pill" id="ai-runs-${uid}">0 / ${maxRuns} runs</span>
+              </span>
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button type="button" class="copy-icon-btn hidden" id="ai-copy-chat-${uid}" onclick="copyFullAiChat('${uid}', this)">
+                  ${copyIconSvg}
+                  <span>Copy Full Chat</span>
+                </button>
+                <button type="button" class="btn cta small" id="ai-run-${uid}" onclick="runPromptWithAiCoach('${uid}')">&#9654; Run Prompt with AI Coach</button>
+              </div>
             </div>
-          `}
+            <div class="ai-chat-thread hidden" id="ai-chat-${uid}"></div>
+            <div class="ai-followup-row hidden" id="ai-follow-row-${uid}">
+              <input type="text" class="ai-followup-input" id="ai-follow-in-${uid}" placeholder="Reply to refine with AI Coach (e.g., 'Make this warmer' or paste your notes)..." onkeydown="if(event.key==='Enter'){event.preventDefault();sendAiCoachFollowup('${uid}');}">
+              <button type="button" class="btn primary small" id="ai-follow-btn-${uid}" onclick="sendAiCoachFollowup('${uid}')">Send</button>
+            </div>
+            <div class="action-status" id="ai-st-${uid}" style="color: var(--red); margin-top:6px;"></div>
+          </div>
+
+          <div class="answer-box-label">Your Final Refined Answer (Saved to Workbook):</div>
+          <textarea class="answer-input" id="ans-in-${uid}" placeholder="${escapeHtml(item.extra1 || 'Paste or refine your final answer here...')}">${escapeHtml(savedVal)}</textarea>
+          <div class="action-row">
+            <button class="btn cta small" id="ans-btn-${uid}" onclick="submitLessonAnswer(${mIdx}, ${bIdx})">Submit Answer</button>
+            <span class="action-status" id="ans-st-${uid}" style="color: var(--green);">${savedVal ? 'Saved to your workbook!' : ''}</span>
+          </div>
         </div>
       </div>`;
   }
@@ -2319,15 +2349,26 @@ function copyPromptText(uid, btnEl) {
   const qEl = document.getElementById('ans-q-' + uid);
   const text = qEl ? qEl.innerText.trim() : '';
   if (!text) return;
+  copyTextWithFeedback(text, btnEl, 'Copy Prompt', 'Copied!');
+}
 
+function copyFullAiChat(uid, btnEl) {
+  const thread = window.AI_COACH_THREADS[uid] || [];
+  if (thread.length === 0) return;
+  const formatted = thread
+    .map(m => `${m.role === 'assistant' ? 'AI Coach' : 'Me'}:\n${m.text}`)
+    .join('\n\n---\n\n');
+  copyTextWithFeedback(formatted, btnEl, 'Copy Full Chat', 'Chat Copied!');
+}
+
+function copyTextWithFeedback(text, btnEl, defaultLabel, copiedLabel) {
   const markCopied = () => {
-    const labelSpan = btnEl.querySelector('span');
-    const orig = labelSpan ? labelSpan.innerText : 'Copy Prompt';
-    btnEl.classList.add('copied');
-    if (labelSpan) labelSpan.innerText = 'Copied!';
+    const labelSpan = btnEl ? btnEl.querySelector('span') : null;
+    if (btnEl) btnEl.classList.add('copied');
+    if (labelSpan) labelSpan.innerText = copiedLabel;
     setTimeout(() => {
-      btnEl.classList.remove('copied');
-      if (labelSpan) labelSpan.innerText = orig;
+      if (btnEl) btnEl.classList.remove('copied');
+      if (labelSpan) labelSpan.innerText = defaultLabel;
     }, 2000);
   };
 
@@ -2353,20 +2394,30 @@ function fallbackCopyText(text) {
   document.body.removeChild(ta);
 }
 
-function renderAiCoachThread(uid) {
+function renderAiCoachThread(uid, isFinalRun = false) {
   const thread = window.AI_COACH_THREADS[uid] || [];
   const chatEl = document.getElementById('ai-chat-' + uid);
   const followRow = document.getElementById('ai-follow-row-' + uid);
+  const copyChatBtn = document.getElementById('ai-copy-chat-' + uid);
+  const runBtn = document.getElementById('ai-run-' + uid);
   if (!chatEl) return;
 
   if (thread.length === 0) {
     chatEl.classList.add('hidden');
     if (followRow) followRow.classList.add('hidden');
+    if (copyChatBtn) copyChatBtn.classList.add('hidden');
     return;
   }
 
   chatEl.classList.remove('hidden');
-  if (followRow) followRow.classList.remove('hidden');
+  if (copyChatBtn) copyChatBtn.classList.remove('hidden');
+  if (followRow) {
+    if (isFinalRun) followRow.classList.add('hidden');
+    else followRow.classList.remove('hidden');
+  }
+  if (runBtn && isFinalRun) {
+    runBtn.classList.add('hidden');
+  }
 
   chatEl.innerHTML = thread.map((msg, idx) => {
     if (msg.role === 'user') {
@@ -2429,12 +2480,13 @@ async function callAiCoachApi(uid, userText) {
   const statusEl = document.getElementById('ai-st-' + uid);
   const runBtn = document.getElementById('ai-run-' + uid);
   const followBtn = document.getElementById('ai-follow-btn-' + uid);
+  const runsPill = document.getElementById('ai-runs-' + uid);
   const item = CURRENT_BLOCK_ITEMS[uid] || {};
 
   if (statusEl) statusEl.innerText = '';
   window.AI_COACH_THREADS[uid] = window.AI_COACH_THREADS[uid] || [];
   window.AI_COACH_THREADS[uid].push({ role: 'user', text: userText });
-  renderAiCoachThread(uid);
+  renderAiCoachThread(uid, false);
 
   if (runBtn) { runBtn.disabled = true; runBtn.innerText = 'Thinking...'; }
   if (followBtn) { followBtn.disabled = true; followBtn.innerText = '...'; }
@@ -2454,6 +2506,7 @@ async function callAiCoachApi(uid, userText) {
         'Authorization': 'Bearer ' + localStorage.getItem('token')
       },
       body: JSON.stringify({
+        is_paid_item: Boolean(item.paid),
         module_context: contextStr,
         messages: window.AI_COACH_THREADS[uid]
       })
@@ -2461,19 +2514,20 @@ async function callAiCoachApi(uid, userText) {
     const data = await res.json();
     if (res.ok && data.ok) {
       window.AI_COACH_THREADS[uid].push({ role: 'assistant', text: data.reply || '' });
-      renderAiCoachThread(uid);
+      const maxRuns = data.max_runs || (userHasPaidAccess() ? 6 : 3);
+      const runsUsed = data.runs_used || window.AI_COACH_THREADS[uid].filter(m => m.role === 'user').length;
+      if (runsPill) runsPill.innerText = `${runsUsed} / ${maxRuns} runs`;
+      renderAiCoachThread(uid, Boolean(data.is_final_run || runsUsed >= maxRuns));
     } else {
       window.AI_COACH_THREADS[uid].pop();
-      renderAiCoachThread(uid);
+      renderAiCoachThread(uid, res.status === 429);
       if (statusEl) {
-        statusEl.innerText = res.status === 429
-          ? 'Weekly or daily AI Coach limit reached. You can still copy the prompt above into your own AI.'
-          : (data.error || 'Could not reach AI Coach.');
+        statusEl.innerText = data.error || 'Could not reach AI Coach.';
       }
     }
   } catch (err) {
     window.AI_COACH_THREADS[uid].pop();
-    renderAiCoachThread(uid);
+    renderAiCoachThread(uid, false);
     if (statusEl) statusEl.innerText = 'Network error connecting to AI Coach.';
   }
 
