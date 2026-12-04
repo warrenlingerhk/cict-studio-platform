@@ -2714,7 +2714,7 @@ async function login() {
       localStorage.setItem('is_paid', data.is_paid ? '1' : '0');
       if (data.created_at) localStorage.setItem('user_created_at', data.created_at);
       showHome();
-      maybeShowWelcomeModal(data.email, data.name);
+      if (data.show_welcome) maybeShowWelcomeModal(data.email, data.name);
     } else {
       errEl.innerText = data.error || 'Login failed.';
     }
