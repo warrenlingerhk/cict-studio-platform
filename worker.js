@@ -727,7 +727,7 @@ export default {
         });
       }
 
-      // 3. POST /api/login
+// 3. POST /api/login
       if (path === '/api/login' && request.method === 'POST') {
         const body = await request.json();
         const email = (body.email || '').trim().toLowerCase();
@@ -742,8 +742,9 @@ export default {
         const token = generateToken();
         const nowIso = new Date().toISOString();
         const newSessions = (user.session_count || 0) + 1;
+        const showWelcome = Number(user.welcomed || 0) === 0;
         await db
-          .prepare('UPDATE users SET auth_token = ?, session_count = ?, last_active_at = ?, last_seen = ? WHERE id = ?')
+          .prepare('UPDATE users SET auth_token = ?, session_count = ?, last_active_at = ?, last_seen = ?, welcomed = 1 WHERE id = ?')
           .bind(token, newSessions, nowIso, nowIso, user.id)
           .run();
 
@@ -758,6 +759,7 @@ export default {
           status: user.status || 'Approved',
           is_admin: isAdminFlag,
           is_paid: isPaidFlag,
+          show_welcome: showWelcome,
           created_at: user.created_at || nowIso,
           google_verified: Number(user.google_verified) === 1 || /@(gmail|googlemail)\.com$/i.test(user.email) ? 1 : 0,
         });
