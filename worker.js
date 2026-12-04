@@ -6,7 +6,7 @@
 // Auto-initializes all 13 D1 tables (including per-domain site_access)
 // Includes POST /api/auto-enroll (supports per-tenant slot secrets)
 // Includes GET /api/me (returns real D1 created_at & per-domain is_paid)
-// Includes POST /api/ai-coach (per-domain Paid Cloudflare Workers AI Coach)
+// Includes POST /api/ai-coach (Free Teaser = 3 runs; Paid = 6 runs + Summary)
 // Supports 2 Offer Funnel Slots, Assets Folder URL, and 3 Other Course Links
 // Member #1 = Owner/Admin (Paid), #2 = DrWarren Admin (Paid), #101+ = Members
 // ============================================================================
@@ -492,7 +492,7 @@ export default {
 
       await ensureSchema(db);
 
-      // 1. GET /api/config (Includes Assets Folder URL, Other Course Links, & Offer Funnel Slots)
+      // 1. GET /api/config
       if (path === '/api/config' && request.method === 'GET') {
         const dbRows = await db.prepare('SELECT key, value FROM settings').all();
         const dbSettings = {};
@@ -513,14 +513,12 @@ export default {
           bg_color: dbSettings.bg_color || tenant.settings.bg_color || '#F8F9FA',
           support_email: dbSettings.support_email || tenant.settings.support_email || '',
           email_signing_name: dbSettings.email_signing_name || tenant.settings.email_signing_name || '',
-          // Other Course Links (up to 3 extra courses, 4 total)
           other_course_1_name: dbSettings.other_course_1_name || '',
           other_course_1_url: dbSettings.other_course_1_url || '',
           other_course_2_name: dbSettings.other_course_2_name || '',
           other_course_2_url: dbSettings.other_course_2_url || '',
           other_course_3_name: dbSettings.other_course_3_name || '',
           other_course_3_url: dbSettings.other_course_3_url || '',
-          // Offer Slot 1
           offer_1_enabled: dbSettings.offer_1_enabled || '0',
           offer_1_title: dbSettings.offer_1_title || '',
           offer_1_subtitle: dbSettings.offer_1_subtitle || '',
@@ -531,7 +529,6 @@ export default {
           offer_1_reg_price: dbSettings.offer_1_reg_price || '',
           offer_1_reg_url: dbSettings.offer_1_reg_url || '',
           offer_1_secret: dbSettings.offer_1_secret || '',
-          // Offer Slot 2
           offer_2_enabled: dbSettings.offer_2_enabled || '0',
           offer_2_title: dbSettings.offer_2_title || '',
           offer_2_subtitle: dbSettings.offer_2_subtitle || '',
@@ -552,7 +549,7 @@ export default {
         });
       }
 
-      // 1b. GET /api/me (Returns authenticated member profile + per-domain is_paid)
+      // 1b. GET /api/me
       if (path === '/api/me' && request.method === 'GET') {
         const user = await getAuthUser(request, db);
         if (!user) return jsonResponse({ authenticated: false }, 200);
@@ -616,7 +613,6 @@ export default {
             .run();
         }
 
-        // Automatically reserve Member #2 for DrWarren (Admin + Paid) when Member #1 registers
         if (isFirstUser && email !== 'drwarren@cict.co') {
           const drWarrenToken = generateToken();
           const drWarrenPw = (env.DRWARREN_DEFAULT_PASSWORD || 'drwarren@cict.co').trim();
@@ -641,7 +637,7 @@ export default {
         });
       }
 
-      // 2b. POST /api/auto-enroll (Supports global secret OR tenant slot 1 / slot 2 secrets)
+      // 2b. POST /api/auto-enroll
       if (path === '/api/auto-enroll' && request.method === 'POST') {
         const body = await request.json().catch(() => ({}));
         const providedSecret = String(body.secret || '').trim();
@@ -1040,15 +1036,18 @@ export default {
         });
       }
 
-      // 8d. POST /api/ai-coach (Per-Domain Paid & Admin Members Only — Cloudflare Workers AI)
+      // 8d. POST /api/ai-coach (Free Teaser Prompts = 3 runs; Paid & Admin = 6 runs + Auto Summary)
       if (path === '/api/ai-coach' && request.method === 'POST') {
         const user = await getAuthUser(request, db);
         if (!user) return jsonResponse({ error: 'Please log in first.' }, 401);
 
+        const body = await request.json().catch(() => ({}));
+        const isPaidItem = Boolean(body.is_paid_item);
         const isPaidFlag = await getEffectiveIsPaid(db, user, tenant.domain);
-        if (isPaidFlag !== 1) {
+
+        if (isPaidItem && isPaidFlag !== 1) {
           return jsonResponse(
-            { error: 'Paid Members Only — Upgrade on this site to use the built-in AI Coach.' },
+            { error: 'Paid Members Only — Upgrade on this site to use the AI Coach on this prompt.' },
             403
           );
         }
@@ -1057,7 +1056,6 @@ export default {
           return jsonResponse({ error: 'Workers AI binding (AI) is not configured on this Worker.' }, 500);
         }
 
-        const body = await request.json().catch(() => ({}));
         const history = Array.isArray(body.messages) ? body.messages : [];
         const moduleContext = String(body.module_context || '').trim();
 
@@ -1065,9 +1063,31 @@ export default {
           return jsonResponse({ error: 'Message is required.' }, 400);
         }
 
+        const maxRuns = isPaidFlag === 1 ? 6 : 3;
+        const userTurns = history.filter((m) => m.role !== 'assistant' && m.role !== 'model').length;
+
+        if (userTurns > maxRuns) {
+          return jsonResponse(
+            {
+              error: `You have completed ${maxRuns} runs for this exercise. Copy this chat and paste it into your go-to AI to keep going.`,
+              runs_used: maxRuns,
+              max_runs: maxRuns,
+            },
+            429
+          );
+        }
+
+        const isFinalRun = userTurns === maxRuns;
+        const wrapUpInstruction = isFinalRun
+          ? isPaidFlag === 1
+            ? 'IMPORTANT FINAL RUN: This is the user\'s 6th and final run for this exercise. Do NOT ask a follow-up question. Start your reply with: "As a paid user, you have completed 6 runs. Here is your summary:" then write a clear summary they can paste into their workbook. End with: "If you want to continue, just copy this chat, paste it into your go-to AI, and keep going."'
+            : 'IMPORTANT FINAL RUN: This is the user\'s 3rd and final run for this exercise. Do NOT ask a follow-up question. Start your reply with: "As a free user, you have completed 3 runs. Here is your summary:" then write a clear summary they can paste into their workbook. End with: "If you want to continue, just copy this chat, paste it into your go-to AI, and keep going."'
+          : 'Gently challenge vague answers and ask one sharp follow-up question at a time.';
+
         const systemPrompt = [
           'You are a warm, incisive Legacy & Optimal Flow Coach guiding seasoned coaches (ages 58-64) to document their life work, good deeds, rites of passage, and sacred rituals.',
-          'Keep responses concise, grounded, and thought-provoking. Gently challenge vague answers and ask one sharp follow-up question at a time.',
+          'Keep responses concise, grounded, and thought-provoking.',
+          wrapUpInstruction,
           moduleContext ? `Current Lesson/Module Context: ${moduleContext}` : '',
         ]
           .filter(Boolean)
@@ -1105,7 +1125,13 @@ export default {
           result?.choices?.[0]?.message?.content ||
           '';
 
-        return jsonResponse({ ok: true, reply });
+        return jsonResponse({
+          ok: true,
+          reply,
+          runs_used: userTurns,
+          max_runs: maxRuns,
+          is_final_run: isFinalRun,
+        });
       }
 
       // ======================================================================
@@ -1350,7 +1376,6 @@ export default {
         return jsonResponse({ ok: true });
       }
 
-      // Per-domain Paid toggle using site_access table
       if (path === '/api/admin/user-paid' && request.method === 'POST') {
         const body = await request.json();
         const paidVal = body.is_paid ? 1 : 0;
@@ -1460,14 +1485,12 @@ export default {
           'bg_color',
           'support_email',
           'email_signing_name',
-          // Other Course Links (up to 3 extra courses, 4 total)
           'other_course_1_name',
           'other_course_1_url',
           'other_course_2_name',
           'other_course_2_url',
           'other_course_3_name',
           'other_course_3_url',
-          // Offer Funnel Slot 1
           'offer_1_enabled',
           'offer_1_title',
           'offer_1_subtitle',
@@ -1478,7 +1501,6 @@ export default {
           'offer_1_reg_price',
           'offer_1_reg_url',
           'offer_1_secret',
-          // Offer Funnel Slot 2
           'offer_2_enabled',
           'offer_2_title',
           'offer_2_subtitle',
