@@ -149,7 +149,7 @@
       color: var(--primary);
     }
 
-    /* COLLAPSIBLE CARD (SITE SETTINGS & OFFER SLOTS) */
+    /* COLLAPSIBLE CARD (SITE SETUP & OFFER SLOTS) */
     .setup-card {
       background: var(--card);
       border: 1px solid var(--border);
@@ -215,49 +215,6 @@
       font-size: 0.92rem;
       margin: 14px 0 20px;
     }
-
-    /* NESTED COLLAPSIBLE BOX FOR OTHER COURSE LINKS */
-    .nested-card {
-      border: 1.5px solid var(--border);
-      border-radius: 12px;
-      background: #F8FAFC;
-      margin-bottom: 22px;
-      overflow: hidden;
-    }
-    .nested-header {
-      padding: 13px 18px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      cursor: pointer;
-      user-select: none;
-      background: #F8FAFC;
-    }
-    .nested-header:hover {
-      background: #F1F5F9;
-    }
-    .nested-header h3 {
-      font-size: 0.95rem;
-      font-weight: 700;
-      color: var(--primary);
-    }
-    .nested-chevron {
-      color: var(--accent);
-      font-size: 0.85rem;
-      transition: transform 0.2s ease;
-    }
-    .nested-card.collapsed .nested-chevron {
-      transform: rotate(180deg);
-    }
-    .nested-body {
-      padding: 16px 18px 6px;
-      border-top: 1px solid var(--border);
-      background: #FFFFFF;
-    }
-    .nested-card.collapsed .nested-body {
-      display: none;
-    }
-
     .setup-grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
@@ -269,26 +226,10 @@
       flex-direction: column;
       gap: 5px;
     }
-    .setup-label-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-    }
     .setup-field label {
       font-weight: 700;
       font-size: 0.88rem;
       color: var(--primary);
-    }
-    .folder-open-link {
-      font-size: 0.78rem;
-      font-weight: 700;
-      color: var(--primary);
-      text-decoration: underline;
-      white-space: nowrap;
-    }
-    .folder-open-link:hover {
-      color: var(--accent);
     }
     .setup-field .hint {
       font-size: 0.78rem;
@@ -458,6 +399,18 @@
       font-size: 1rem;
       color: var(--text);
     }
+    .status-dot {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #CBD5E1;
+      flex-shrink: 0;
+    }
+    .status-dot.online {
+      background: var(--green);
+      box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.2);
+    }
     .badge {
       font-size: 0.72rem;
       font-weight: 700;
@@ -524,23 +477,23 @@
       <h1>Admin Dashboard</h1>
     </div>
 
-    <!-- COLLAPSIBLE SITE SETTINGS CARD (COLLAPSED BY DEFAULT) -->
-    <section class="setup-card collapsed" id="setup-card">
+    <!-- COLLAPSIBLE SITE SETUP CARD -->
+    <section class="setup-card" id="setup-card">
       <div class="setup-header" onclick="toggleCard('setup-card', 'admin_setup_collapsed')">
         <div class="setup-title-wrap">
-          <h2>Site Settings &amp; Branding</h2>
-          <span class="setup-badge">Site Settings</span>
+          <h2>Onboarding &amp; Academy Foundations</h2>
+          <span class="setup-badge">Site Setup</span>
         </div>
         <span class="chevron">▲</span>
       </div>
 
       <div class="setup-body">
-        <p class="setup-intro">Update your site name, branding colors, assets folder, and links to your other courses.</p>
+        <p class="setup-intro">Complete these onboarding items to automatically set up your custom academy portal.</p>
 
         <div class="setup-grid">
           <div class="setup-field">
-            <label for="set-site-name">Site Name</label>
-            <div class="hint">Enter the official public brand name of your site or course.</div>
+            <label for="set-site-name">Academy Site Name</label>
+            <div class="hint">Enter the official public brand name of your coaching academy or course.</div>
             <input type="text" id="set-site-name" placeholder="e.g. CICT LegacyCP Studio">
           </div>
           <div class="setup-field">
@@ -557,14 +510,6 @@
             <label for="set-hero-points">Hero Sub-Points</label>
             <div class="hint">List up to three bullet points highlighting key client outcomes (separated by a pipe | symbol).</div>
             <input type="text" id="set-hero-points" placeholder="e.g. Scale your legacy.|Share your success.|Spread your word.">
-          </div>
-          <div class="setup-field">
-            <div class="setup-label-row">
-              <label for="set-assets-folder-url">Brand Assets Folder URL</label>
-              <a id="open-assets-folder-link" class="folder-open-link" href="#" target="_blank" rel="noopener" style="display:none;">Open Folder ↗</a>
-            </div>
-            <div class="hint">Save your logo, favicon, and course images inside this Google Drive folder.</div>
-            <input type="text" id="set-assets-folder-url" placeholder="https://drive.google.com/drive/folders/..." oninput="updateAssetsFolderLink()">
           </div>
           <div class="setup-field">
             <label for="set-logo-url">Header Logo URL</label>
@@ -609,52 +554,6 @@
             <label for="set-email-signing-name">Email Signing Name</label>
             <div class="hint">Enter the name used to sign automated progress recap emails.</div>
             <input type="text" id="set-email-signing-name" placeholder="e.g. DrWarren">
-          </div>
-        </div>
-
-        <!-- NESTED COLLAPSIBLE OTHER COURSE LINKS (COLLAPSED BY DEFAULT) -->
-        <div class="nested-card collapsed" id="other-courses-nested">
-          <div class="nested-header" onclick="toggleCard('other-courses-nested', 'admin_other_courses_collapsed')">
-            <div class="setup-title-wrap">
-              <h3>Other Course Links (Up to 3 Extra Courses)</h3>
-              <span class="setup-badge" id="other-courses-count-badge">Optional</span>
-            </div>
-            <span class="nested-chevron">▲</span>
-          </div>
-          <div class="nested-body">
-            <p class="setup-intro" style="margin-top:0;">Link up to three other courses so members can switch between your sites easily.</p>
-            <div class="setup-grid">
-              <div class="setup-field">
-                <label for="set-other-course-1-name">Other Course 1 Name</label>
-                <div class="hint">Display name shown on your site for Course 1.</div>
-                <input type="text" id="set-other-course-1-name" placeholder="e.g. Advanced Coaching Mastery">
-              </div>
-              <div class="setup-field">
-                <label for="set-other-course-1-url">Other Course 1 URL</label>
-                <div class="hint">Full web link to Course 1.</div>
-                <input type="text" id="set-other-course-1-url" placeholder="https://course2.yourdomain.com">
-              </div>
-              <div class="setup-field">
-                <label for="set-other-course-2-name">Other Course 2 Name</label>
-                <div class="hint">Display name shown on your site for Course 2.</div>
-                <input type="text" id="set-other-course-2-name" placeholder="e.g. Client Growth Bootcamp">
-              </div>
-              <div class="setup-field">
-                <label for="set-other-course-2-url">Other Course 2 URL</label>
-                <div class="hint">Full web link to Course 2.</div>
-                <input type="text" id="set-other-course-2-url" placeholder="https://course3.yourdomain.com">
-              </div>
-              <div class="setup-field">
-                <label for="set-other-course-3-name">Other Course 3 Name</label>
-                <div class="hint">Display name shown on your site for Course 3.</div>
-                <input type="text" id="set-other-course-3-name" placeholder="e.g. Certification Alumni Hub">
-              </div>
-              <div class="setup-field">
-                <label for="set-other-course-3-url">Other Course 3 URL</label>
-                <div class="hint">Full web link to Course 3.</div>
-                <input type="text" id="set-other-course-3-url" placeholder="https://course4.yourdomain.com">
-              </div>
-            </div>
           </div>
         </div>
 
@@ -905,25 +804,6 @@
       return trimmed;
     }
 
-    function setFavicon(rawUrl) {
-      const resolved = resolveDriveImage(rawUrl);
-      if (!resolved) return;
-
-      document.querySelectorAll('link[rel*="icon"]').forEach(el => el.remove());
-
-      const link = document.createElement('link');
-      link.id = 'dynamic-favicon';
-      link.rel = 'icon';
-      link.type = 'image/png';
-      link.href = resolved;
-      document.head.appendChild(link);
-
-      const shortcut = document.createElement('link');
-      shortcut.rel = 'shortcut icon';
-      shortcut.href = resolved;
-      document.head.appendChild(shortcut);
-    }
-
     function escapeHtml(str) {
       return String(str || '')
         .replace(/&/g, '&amp;')
@@ -954,33 +834,6 @@
       }
     }
 
-    function updateAssetsFolderLink() {
-      const input = document.getElementById('set-assets-folder-url');
-      const link = document.getElementById('open-assets-folder-link');
-      if (!input || !link) return;
-      const val = input.value.trim();
-      if (val && /^https?:\/\//i.test(val)) {
-        link.href = val;
-        link.style.display = 'inline';
-      } else {
-        link.href = '#';
-        link.style.display = 'none';
-      }
-    }
-
-    function updateOtherCoursesBadge() {
-      const badge = document.getElementById('other-courses-count-badge');
-      if (!badge) return;
-      let count = 0;
-      for (let i = 1; i <= 3; i++) {
-        const n = document.getElementById(`set-other-course-${i}-name`).value.trim();
-        const u = document.getElementById(`set-other-course-${i}-url`).value.trim();
-        if (n && u) count++;
-      }
-      badge.textContent = count > 0 ? `${count} Linked` : 'Optional';
-      badge.classList.toggle('live', count > 0);
-    }
-
     function applyTheme(s) {
       if (!s) return;
       if (s.primary_color) document.documentElement.style.setProperty('--primary', s.primary_color);
@@ -996,9 +849,8 @@
         img.src = resolveDriveImage(s.logo_url);
         img.style.display = 'block';
       }
-      const iconSource = (s.favicon_url || s.logo_url || '').trim();
-      if (iconSource) {
-        setFavicon(iconSource);
+      if (s.favicon_url) {
+        document.getElementById('dynamic-favicon').href = resolveDriveImage(s.favicon_url);
       }
     }
 
@@ -1028,21 +880,10 @@
         document.getElementById('set-tagline').value = s.tagline || '';
         document.getElementById('set-hero-title').value = s.hero_title || '';
         document.getElementById('set-hero-points').value = s.hero_points || '';
-        document.getElementById('set-assets-folder-url').value = s.assets_folder_url || '';
-        updateAssetsFolderLink();
         document.getElementById('set-logo-url').value = s.logo_url || '';
         document.getElementById('set-favicon-url').value = s.favicon_url || '';
         document.getElementById('set-support-email').value = s.support_email || '';
         document.getElementById('set-email-signing-name').value = s.email_signing_name || '';
-
-        // Other Course Links (up to 3 extra courses)
-        document.getElementById('set-other-course-1-name').value = s.other_course_1_name || '';
-        document.getElementById('set-other-course-1-url').value = s.other_course_1_url || '';
-        document.getElementById('set-other-course-2-name').value = s.other_course_2_name || '';
-        document.getElementById('set-other-course-2-url').value = s.other_course_2_url || '';
-        document.getElementById('set-other-course-3-name').value = s.other_course_3_name || '';
-        document.getElementById('set-other-course-3-url').value = s.other_course_3_url || '';
-        updateOtherCoursesBadge();
 
         if (s.primary_color) {
           document.getElementById('set-primary-color').value = s.primary_color;
@@ -1103,7 +944,6 @@
         tagline: document.getElementById('set-tagline').value.trim(),
         hero_title: document.getElementById('set-hero-title').value.trim(),
         hero_points: document.getElementById('set-hero-points').value.trim(),
-        assets_folder_url: document.getElementById('set-assets-folder-url').value.trim(),
         logo_url: document.getElementById('set-logo-url').value.trim(),
         favicon_url: document.getElementById('set-favicon-url').value.trim(),
         primary_color: document.getElementById('set-primary-color').value.trim(),
@@ -1111,13 +951,6 @@
         bg_color: document.getElementById('set-bg-color').value.trim(),
         support_email: document.getElementById('set-support-email').value.trim(),
         email_signing_name: document.getElementById('set-email-signing-name').value.trim(),
-        // Other Course Links (up to 3 extra courses)
-        other_course_1_name: document.getElementById('set-other-course-1-name').value.trim(),
-        other_course_1_url: document.getElementById('set-other-course-1-url').value.trim(),
-        other_course_2_name: document.getElementById('set-other-course-2-name').value.trim(),
-        other_course_2_url: document.getElementById('set-other-course-2-url').value.trim(),
-        other_course_3_name: document.getElementById('set-other-course-3-name').value.trim(),
-        other_course_3_url: document.getElementById('set-other-course-3-url').value.trim(),
         // Offer Slot 1
         offer_1_enabled: document.getElementById('o1-enabled').value,
         offer_1_title: document.getElementById('o1-title').value.trim(),
@@ -1155,8 +988,6 @@
         if (!res.ok) throw new Error(data.error || 'Failed to save settings');
 
         applyTheme(payload);
-        updateAssetsFolderLink();
-        updateOtherCoursesBadge();
         updateOfferBadges();
         statusEls.forEach(el => {
           el.style.color = 'var(--green)';
@@ -1260,6 +1091,8 @@
         return;
       }
 
+      const nowMs = Date.now();
+
       container.innerHTML = list.map(u => {
         const num = u.member_number || u.id;
         const status = u.status || 'Pending';
@@ -1267,13 +1100,16 @@
         const isPaid = Number(u.is_paid) === 1;
         const isAdmin = Number(u.is_admin) === 1 || String(num) === '1';
         const joined = u.created_at ? String(u.created_at).slice(0, 10) : '';
+        const seenMs = u.last_seen ? Date.parse(u.last_seen) : 0;
+        const isOnline = seenMs && (nowMs - seenMs <= 5 * 60 * 1000);
 
         return `
           <div class="member-card">
             <div class="member-main">
               <div class="member-top">
-                <span class="member-num">#${escapeHtml(num)}</span>
+                <span class="member-num">${escapeHtml(num)}</span>
                 <span class="member-name">${escapeHtml(u.name)}</span>
+                <span class="status-dot ${isOnline ? 'online' : ''}" title="${isOnline ? 'Active in last 5 min' : 'Offline'}"></span>
                 <span class="badge ${escapeHtml(statusClass)}">${escapeHtml(status)}</span>
                 <span class="badge ${isPaid ? 'paid' : 'free'}">${isPaid ? 'Paid' : 'Free'}</span>
                 ${isAdmin ? '<span class="badge admin">Admin</span>' : ''}
@@ -1366,12 +1202,8 @@
       }
     }
 
-    // Collapsed by default; only expand if user previously saved '0'
-    if (localStorage.getItem('admin_setup_collapsed') === '0') {
-      document.getElementById('setup-card').classList.remove('collapsed');
-    }
-    if (localStorage.getItem('admin_other_courses_collapsed') === '0') {
-      document.getElementById('other-courses-nested').classList.remove('collapsed');
+    if (localStorage.getItem('admin_setup_collapsed') === '1') {
+      document.getElementById('setup-card').classList.add('collapsed');
     }
     if (localStorage.getItem('admin_offer1_collapsed') === '0') {
       document.getElementById('offer-1-card').classList.remove('collapsed');
