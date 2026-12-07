@@ -383,6 +383,7 @@ async function ensureSchema(db) {
     'ALTER TABLE users ADD COLUMN click_count INTEGER DEFAULT 0',
     'ALTER TABLE users ADD COLUMN last_active_at TEXT',
     'ALTER TABLE users ADD COLUMN last_seen TEXT',
+    'ALTER TABLE users ADD COLUMN welcomed INTEGER DEFAULT 0',
     'ALTER TABLE posts ADD COLUMN user_name TEXT',
     'ALTER TABLE answers ADD COLUMN member_number TEXT',
     'ALTER TABLE answers ADD COLUMN user_name TEXT',
