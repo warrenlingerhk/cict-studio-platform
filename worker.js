@@ -3,10 +3,11 @@
 // ============================================================================
 // MULTI-TENANT SAAS CLOUDFLARE WORKER (worker.js)
 // Routes requests by hostname via Master Tenants Sheet & binds D1 dynamically
-// Auto-initializes all 13 D1 tables (including per-domain site_access)
+// Auto-initializes all 14 D1 tables (including per-domain site_access & ai_threads)
 // Includes POST /api/auto-enroll (supports per-tenant slot secrets)
 // Includes GET /api/me (returns real D1 created_at & per-domain is_paid)
-// Includes POST /api/ai-coach (Free Teaser = 3 runs; Paid = 6 runs + Summary)
+// Includes GET /api/ai-threads & POST /api/ai-coach (Persistent D1 threads,
+//   Free = 3 turns locked, Paid = 6 turns + 24h reset, Early Summarize)
 // Supports 2 Offer Funnel Slots, Assets Folder URL, and 3 Other Course Links
 // Member #1 = Owner/Admin (Paid), #2 = DrWarren Admin (Paid), #101+ = Members
 // ============================================================================
@@ -15,6 +16,7 @@ const MASTER_CSV_URL =
   'https://docs.google.com/spreadsheets/d/e/2PACX-1vTgotv2zBG-2uYmMPtCyXUP1z6TtgJ1Cg6WxocccVq29lbixrkiGvpkVawVtxz-_-I-OZHIJNHN58el/pub?gid=0&single=true&output=csv';
 
 const AUTO_ENROLL_SECRET = 'legacycp-studio-enroll-2026';
+const TWENTY_FOUR_HOURS_MS = 24 * 60 * 60 * 1000;
 
 let tenantCache = { data: null, expiresAt: 0 };
 
@@ -223,6 +225,21 @@ async function ensureSchema(db) {
 
   await db
     .prepare(
+      `CREATE TABLE IF NOT EXISTS ai_threads (
+        user_id INTEGER,
+        item_code TEXT,
+        messages_json TEXT DEFAULT '[]',
+        turns_used INTEGER DEFAULT 0,
+        completed INTEGER DEFAULT 0,
+        completed_at TEXT DEFAULT '',
+        updated_at TEXT DEFAULT (datetime('now')),
+        PRIMARY KEY (user_id, item_code)
+      )`
+    )
+    .run();
+
+  await db
+    .prepare(
       `CREATE TABLE IF NOT EXISTS sessions (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         token TEXT UNIQUE,
@@ -407,6 +424,52 @@ async function getAuthUser(request, db) {
   const token = auth.replace(/^Bearer\s+/i, '').trim();
   if (!token) return null;
   return await db.prepare('SELECT * FROM users WHERE auth_token = ?').bind(token).first();
+}
+
+function getUserKey(user) {
+  if (user && user.id !== null && user.id !== undefined) return Number(user.id);
+  return String(user?.email || '').trim().toLowerCase();
+}
+
+function normalizeAiThreadRow(row, isPaidFlag) {
+  const maxTurns = isPaidFlag === 1 ? 6 : 3;
+  let messages = [];
+  try {
+    messages = JSON.parse(row.messages_json || '[]');
+  } catch (_) {
+    messages = [];
+  }
+  let turnsUsed = Number(row.turns_used || 0);
+  let completed = Number(row.completed || 0) === 1;
+  const completedAt = String(row.completed_at || '').trim();
+  let resetAvailableAt = '';
+
+  if (completed && isPaidFlag === 1 && completedAt) {
+    const completedMs = Date.parse(completedAt);
+    if (completedMs && Date.now() - completedMs >= TWENTY_FOUR_HOURS_MS) {
+      return {
+        item_code: row.item_code,
+        messages: [],
+        turns_used: 0,
+        max_turns: maxTurns,
+        completed: false,
+        reset_available_at: '',
+        expired_reset: true,
+      };
+    } else if (completedMs) {
+      resetAvailableAt = new Date(completedMs + TWENTY_FOUR_HOURS_MS).toISOString();
+    }
+  }
+
+  return {
+    item_code: row.item_code,
+    messages,
+    turns_used: turnsUsed,
+    max_turns: maxTurns,
+    completed,
+    reset_available_at: resetAvailableAt,
+    expired_reset: false,
+  };
 }
 
 function generateToken() {
@@ -672,8 +735,8 @@ export default {
 
         if (existing) {
           await db
-            .prepare("UPDATE users SET name = ?, status = 'Approved', google_verified = MAX(google_verified, ?) WHERE id = ?")
-            .bind(name || existing.name, googleVerified, existing.id)
+            .prepare("UPDATE users SET name = ?, status = 'Approved', google_verified = MAX(google_verified, ?) WHERE lower(email) = ?")
+            .bind(name || existing.name, googleVerified, email)
             .run();
 
           ctx.waitUntil(triggerAmsMemberSync(db, tenant));
@@ -728,7 +791,7 @@ export default {
         });
       }
 
-// 3. POST /api/login
+      // 3. POST /api/login
       if (path === '/api/login' && request.method === 'POST') {
         const body = await request.json();
         const email = (body.email || '').trim().toLowerCase();
@@ -745,8 +808,8 @@ export default {
         const newSessions = (user.session_count || 0) + 1;
         const showWelcome = Number(user.welcomed || 0) === 0;
         await db
-          .prepare('UPDATE users SET auth_token = ?, session_count = ?, last_active_at = ?, last_seen = ?, welcomed = 1 WHERE id = ?')
-          .bind(token, newSessions, nowIso, nowIso, user.id)
+          .prepare('UPDATE users SET auth_token = ?, session_count = ?, last_active_at = ?, last_seen = ?, welcomed = 1 WHERE lower(email) = ?')
+          .bind(token, newSessions, nowIso, nowIso, email)
           .run();
 
         const isAdminFlag = Number(user.is_admin) === 1 || String(user.member_number) === '1' ? 1 : 0;
@@ -771,7 +834,7 @@ export default {
         const user = await getAuthUser(request, db);
         if (!user) return jsonResponse({ error: 'Unauthorized' }, 401);
         const nowIso = new Date().toISOString();
-        await db.prepare('UPDATE users SET last_seen = ? WHERE id = ?').bind(nowIso, user.id).run();
+        await db.prepare('UPDATE users SET last_seen = ? WHERE lower(email) = ?').bind(nowIso, user.email.toLowerCase()).run();
         return jsonResponse({ ok: true });
       }
 
@@ -795,8 +858,8 @@ export default {
         const updatedClicks = (user.click_count || 0) + clicksToAdd;
 
         await db
-          .prepare('UPDATE users SET session_count = ?, click_count = ?, last_active_at = ?, last_seen = ? WHERE id = ?')
-          .bind(updatedSessions, updatedClicks, nowIso, nowIso, user.id)
+          .prepare('UPDATE users SET session_count = ?, click_count = ?, last_active_at = ?, last_seen = ? WHERE lower(email) = ?')
+          .bind(updatedSessions, updatedClicks, nowIso, nowIso, user.email.toLowerCase())
           .run();
 
         return jsonResponse({ ok: true, session_count: updatedSessions, click_count: updatedClicks });
@@ -820,7 +883,7 @@ export default {
         const finalEmail = requestedEmail || user.email;
 
         if (requestedEmail && requestedEmail !== user.email.toLowerCase()) {
-          const dup = await db.prepare('SELECT id FROM users WHERE lower(email) = ? AND id != ?').bind(requestedEmail, user.id).first();
+          const dup = await db.prepare('SELECT id FROM users WHERE lower(email) = ? AND lower(email) != ?').bind(requestedEmail, user.email.toLowerCase()).first();
           if (dup) {
             return jsonResponse({ error: 'That email address is already linked to another account.' }, 409);
           }
@@ -829,8 +892,8 @@ export default {
         const isGmail = /@(gmail|googlemail)\.com$/i.test(finalEmail) ? 1 : 0;
 
         await db
-          .prepare('UPDATE users SET name = ?, email = ?, password = ?, google_verified = MAX(google_verified, ?) WHERE id = ?')
-          .bind(newName, finalEmail, newPassword, isGmail, user.id)
+          .prepare('UPDATE users SET name = ?, email = ?, password = ?, google_verified = MAX(google_verified, ?) WHERE lower(email) = ?')
+          .bind(newName, finalEmail, newPassword, isGmail, user.email.toLowerCase())
           .run();
 
         return jsonResponse({
@@ -1039,7 +1102,43 @@ export default {
         });
       }
 
-      // 8d. POST /api/ai-coach (Free Teaser Prompts = 3 runs; Paid & Admin = 6 runs + Auto Summary)
+      // 8d. GET /api/ai-threads (Load persisted AI Coach threads for this user)
+      if (path === '/api/ai-threads' && request.method === 'GET') {
+        const user = await getAuthUser(request, db);
+        if (!user) return jsonResponse({ error: 'Unauthorized' }, 401);
+
+        const isPaidFlag = await getEffectiveIsPaid(db, user, tenant.domain);
+        const userKey = getUserKey(user);
+
+        const rowsRes = await db
+          .prepare('SELECT item_code, messages_json, turns_used, completed, completed_at FROM ai_threads WHERE user_id = ?')
+          .bind(userKey)
+          .all();
+
+        const threads = {};
+        for (const row of rowsRes.results || []) {
+          const norm = normalizeAiThreadRow(row, isPaidFlag);
+          if (norm.expired_reset) {
+            await db
+              .prepare("DELETE FROM ai_threads WHERE user_id = ? AND item_code = ?")
+              .bind(userKey, row.item_code)
+              .run();
+          } else {
+            threads[row.item_code] = norm;
+          }
+        }
+
+        return jsonResponse({ ok: true, threads });
+      }
+
+      // 8e. POST /api/ai-coach
+      // Actions:
+      //   - 'start': Launches prompt -> AI presents Question 1 (0 turns used)
+      //   - 'reply': Member answers Q1..Qn -> increments turns_used (1..3 Free, 1..6 Paid)
+      //              Turns 2+ dig deeper into Q1 answer to clarify, surface learning,
+      //              and reflect accountability/value (no problem-solving or action homework).
+      //              Final turn auto-generates summary & locks (permanent for Free, 24h for Paid).
+      //   - 'summarize': Early wrap-up after >= 1 turn -> generates summary & locks.
       if (path === '/api/ai-coach' && request.method === 'POST') {
         const user = await getAuthUser(request, db);
         if (!user) return jsonResponse({ error: 'Please log in first.' }, 401);
@@ -1059,51 +1158,178 @@ export default {
           return jsonResponse({ error: 'Workers AI binding (AI) is not configured on this Worker.' }, 500);
         }
 
-        const history = Array.isArray(body.messages) ? body.messages : [];
+        const itemCode = String(body.item_code || '').trim();
+        const action = String(body.action || 'reply').trim().toLowerCase();
+        const promptText = String(body.prompt_text || '').trim();
+        const userMessage = String(body.message || '').trim();
         const moduleContext = String(body.module_context || '').trim();
 
-        if (history.length === 0) {
-          return jsonResponse({ error: 'Message is required.' }, 400);
+        if (!itemCode) {
+          return jsonResponse({ error: 'Missing exercise item code.' }, 400);
         }
 
-        const maxRuns = isPaidFlag === 1 ? 6 : 3;
-        const userTurns = history.filter((m) => m.role !== 'assistant' && m.role !== 'model').length;
+        const userKey = getUserKey(user);
+        const maxTurns = isPaidFlag === 1 ? 6 : 3;
 
-        if (userTurns > maxRuns) {
+        // Load existing persisted thread if any
+        const existingRow = await db
+          .prepare('SELECT item_code, messages_json, turns_used, completed, completed_at FROM ai_threads WHERE user_id = ? AND item_code = ?')
+          .bind(userKey, itemCode)
+          .first();
+
+        let thread = existingRow
+          ? normalizeAiThreadRow(existingRow, isPaidFlag)
+          : {
+              item_code: itemCode,
+              messages: [],
+              turns_used: 0,
+              max_turns: maxTurns,
+              completed: false,
+              reset_available_at: '',
+              expired_reset: false,
+            };
+
+        if (thread.expired_reset) {
+          await db
+            .prepare('DELETE FROM ai_threads WHERE user_id = ? AND item_code = ?')
+            .bind(userKey, itemCode)
+            .run();
+          thread = {
+            item_code: itemCode,
+            messages: [],
+            turns_used: 0,
+            max_turns: maxTurns,
+            completed: false,
+            reset_available_at: '',
+            expired_reset: false,
+          };
+        }
+
+        if (thread.completed) {
+          const lockMsg =
+            isPaidFlag === 1
+              ? 'You have completed this 6-turn reflection. It resets 24 hours after completion, or you can copy this chat into your go-to AI to keep going.'
+              : 'As a free user, you have completed your 3-turn reflection. Copy this chat and paste it into your go-to AI to keep going, or upgrade for 6 turns.';
           return jsonResponse(
             {
-              error: `You have completed ${maxRuns} runs for this exercise. Copy this chat and paste it into your go-to AI to keep going.`,
-              runs_used: maxRuns,
-              max_runs: maxRuns,
+              error: lockMsg,
+              turns_used: thread.turns_used,
+              max_turns: maxTurns,
+              completed: true,
+              reset_available_at: thread.reset_available_at,
             },
             429
           );
         }
 
-        const isFinalRun = userTurns === maxRuns;
-        const wrapUpInstruction = isFinalRun
-          ? isPaidFlag === 1
-            ? 'IMPORTANT FINAL RUN: This is the user\'s 6th and final run for this exercise. Do NOT ask a follow-up question. Start your reply with: "As a paid user, you have completed 6 runs. Here is your summary:" then write a clear summary they can paste into their workbook. End with: "If you want to continue, just copy this chat, paste it into your go-to AI, and keep going."'
-            : 'IMPORTANT FINAL RUN: This is the user\'s 3rd and final run for this exercise. Do NOT ask a follow-up question. Start your reply with: "As a free user, you have completed 3 runs. Here is your summary:" then write a clear summary they can paste into their workbook. End with: "If you want to continue, just copy this chat, paste it into your go-to AI, and keep going."'
-          : 'Gently challenge vague answers and ask one sharp follow-up question at a time.';
+        let newTurnsUsed = thread.turns_used;
+        let isFinalSummary = false;
+        let coachingDirective = '';
+        const llmHistory = [];
+
+        if (action === 'start') {
+          if (!promptText) {
+            return jsonResponse({ error: 'Prompt text is required to start.' }, 400);
+          }
+          // Reset fresh start at 0 turns used
+          thread.messages = [];
+          newTurnsUsed = 0;
+          coachingDirective =
+            'LAUNCH TURN (0 turns answered yet): Present the exercise prompt clearly and invitingly as Question 1 so the member can share their initial experience. Ask ONLY this opening question. Do NOT solve any problem, give advice, or assign action items.';
+          llmHistory.push({
+            role: 'user',
+            content: `Please begin this exercise with me using this prompt:\n\n${promptText}`,
+          });
+        } else if (action === 'summarize') {
+          if (thread.turns_used < 1) {
+            return jsonResponse({ error: 'Please answer at least one question before summarizing.' }, 400);
+          }
+          isFinalSummary = true;
+          const tierPrefix =
+            isPaidFlag === 1
+              ? `As a paid user, you have completed ${thread.turns_used} ${thread.turns_used === 1 ? 'turn' : 'turns'}. Here is your summary:`
+              : `As a free user, you have completed ${thread.turns_used} ${thread.turns_used === 1 ? 'turn' : 'turns'}. Here is your summary:`;
+
+          coachingDirective = [
+            'EARLY WRAP-UP SUMMARY: The member chose to summarize and conclude now. Do NOT ask any follow-up question.',
+            `Start your reply with the exact line: "${tierPrefix}"`,
+            'Synthesize the clarity, lived learning, and tangible value uncovered in their answers into a clean, well-structured foundation statement they can save directly into their Course Blueprint.',
+            'Do NOT prescribe action steps or homework.',
+            'End your reply with the exact line: "If you want to continue, just copy this chat, paste it into your go-to AI, and keep going."',
+          ].join('\n');
+
+          for (const m of thread.messages) {
+            llmHistory.push({ role: m.role, content: m.text });
+          }
+          llmHistory.push({
+            role: 'user',
+            content: 'Please summarize our conversation now so I can save it to my Course Blueprint and conclude.',
+          });
+        } else {
+          // Standard member answer ('reply')
+          if (!userMessage) {
+            return jsonResponse({ error: 'Please enter your response first.' }, 400);
+          }
+
+          // If user replies directly without clicking Start first, seed the prompt context
+          if (thread.messages.length === 0 && promptText) {
+            thread.messages.push({ role: 'assistant', text: promptText });
+          }
+
+          newTurnsUsed = thread.turns_used + 1;
+          if (newTurnsUsed > maxTurns) {
+            return jsonResponse(
+              {
+                error: `You have completed ${maxTurns} turns for this exercise.`,
+                turns_used: maxTurns,
+                max_turns: maxTurns,
+                completed: true,
+              },
+              429
+            );
+          }
+
+          thread.messages.push({ role: 'user', text: userMessage });
+          isFinalSummary = newTurnsUsed >= maxTurns;
+
+          if (isFinalSummary) {
+            const tierPrefix =
+              isPaidFlag === 1
+                ? 'As a paid user, you have completed 6 turns. Here is your summary:'
+                : 'As a free user, you have completed 3 turns. Here is your summary:';
+
+            coachingDirective = [
+              `FINAL TURN (${newTurnsUsed} of ${maxTurns} completed): Do NOT ask a follow-up question.`,
+              `Start your reply with the exact line: "${tierPrefix}"`,
+              'Synthesize the clarity, lived learning, and tangible value uncovered across their answers into a clean, well-structured foundation statement they can save directly into their Course Blueprint.',
+              'Do NOT prescribe action steps, fixes, or homework.',
+              'End your reply with the exact line: "If you want to continue, just copy this chat, paste it into your go-to AI, and keep going."',
+            ].join('\n');
+          } else {
+            coachingDirective = [
+              `REFLECTION TURN (Member just completed Turn ${newTurnsUsed} of ${maxTurns}):`,
+              'Dig deeper specifically into the answer the member gave to the first question and their latest reply.',
+              'Your ONLY goals in this turn are to: (1) clarify what they really meant, (2) surface the deeper learning or principle inside their story, and (3) reflect accountability and the real value of their lived experience back to them.',
+              'STRICT RULE: Do NOT try to solve a problem, give unsolicited advice, or ask what action they plan to take next.',
+              'End with ONE sharp, grounded clarifying/deepening question.',
+            ].join('\n');
+          }
+
+          for (const m of thread.messages) {
+            llmHistory.push({ role: m.role, content: m.text });
+          }
+        }
 
         const systemPrompt = [
-          'You are a warm, incisive Legacy & Optimal Flow Coach guiding seasoned coaches (ages 58-64) to document their life work, good deeds, rites of passage, and sacred rituals.',
-          'Keep responses concise, grounded, and thought-provoking.',
-          wrapUpInstruction,
+          'You are a warm, incisive Legacy & Optimal Flow Coach guiding experienced coaches to articulate the true value of their life work, lived wisdom, and signature methods.',
+          'Keep responses concise, grounded, and deeply validating of their experience.',
+          coachingDirective,
           moduleContext ? `Current Lesson/Module Context: ${moduleContext}` : '',
         ]
           .filter(Boolean)
           .join('\n');
 
-        const messages = [
-          { role: 'system', content: systemPrompt },
-          ...history.map((m) => ({
-            role: m.role === 'assistant' || m.role === 'model' ? 'assistant' : 'user',
-            content: String(m.text || m.content || ''),
-          })),
-        ];
-
+        const messages = [{ role: 'system', content: systemPrompt }, ...llmHistory];
         const model = (env.AI_MODEL || '@cf/google/gemma-4-26b-a4b-it').trim();
 
         const result = await env.AI.run(
@@ -1116,7 +1342,7 @@ export default {
             gateway: {
               id: 'default',
               metadata: {
-                user_id: String(user.id),
+                user_id: String(userKey),
                 domain: tenant.domain,
               },
             },
@@ -1128,12 +1354,44 @@ export default {
           result?.choices?.[0]?.message?.content ||
           '';
 
+        thread.messages.push({ role: 'assistant', text: reply });
+
+        const completedFlag = isFinalSummary ? 1 : 0;
+        const completedAtIso = isFinalSummary ? new Date().toISOString() : '';
+        const resetAvailableAt =
+          isFinalSummary && isPaidFlag === 1
+            ? new Date(Date.now() + TWENTY_FOUR_HOURS_MS).toISOString()
+            : '';
+
+        await db
+          .prepare(
+            `INSERT INTO ai_threads (user_id, item_code, messages_json, turns_used, completed, completed_at, updated_at)
+             VALUES (?, ?, ?, ?, ?, ?, datetime('now'))
+             ON CONFLICT(user_id, item_code) DO UPDATE SET
+               messages_json = excluded.messages_json,
+               turns_used = excluded.turns_used,
+               completed = excluded.completed,
+               completed_at = excluded.completed_at,
+               updated_at = excluded.updated_at`
+          )
+          .bind(
+            userKey,
+            itemCode,
+            JSON.stringify(thread.messages),
+            newTurnsUsed,
+            completedFlag,
+            completedAtIso
+          )
+          .run();
+
         return jsonResponse({
           ok: true,
           reply,
-          runs_used: userTurns,
-          max_runs: maxRuns,
-          is_final_run: isFinalRun,
+          messages: thread.messages,
+          turns_used: newTurnsUsed,
+          max_turns: maxTurns,
+          completed: isFinalSummary,
+          reset_available_at: resetAvailableAt,
         });
       }
 
