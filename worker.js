@@ -1,5 +1,3 @@
-
-
 // ============================================================================
 // MULTI-TENANT SAAS CLOUDFLARE WORKER (worker.js)
 // Routes requests by hostname via Master Tenants Sheet & binds D1 dynamically
@@ -7,7 +5,8 @@
 // Includes POST /api/auto-enroll (supports per-tenant slot secrets)
 // Includes GET /api/me (returns real D1 created_at & per-domain is_paid)
 // Includes GET /api/ai-threads & POST /api/ai-coach (Persistent D1 threads,
-//   Free = 3 turns locked, Paid = 6 turns + 24h reset, Early Summarize)
+//   Free = 3 turns locked, Paid = 6 turns + 24h reset, Early Summarize,
+//   Free Escape Hatch Nudges, 10-Year-Old English & No-Solution Guardrails)
 // Supports 2 Offer Funnel Slots, Assets Folder URL, and 3 Other Course Links
 // Member #1 = Owner/Admin (Paid), #2 = DrWarren Admin (Paid), #101+ = Members
 // ============================================================================
@@ -439,8 +438,8 @@ function normalizeAiThreadRow(row, isPaidFlag) {
   } catch (_) {
     messages = [];
   }
-  let turnsUsed = Number(row.turns_used || 0);
-  let completed = Number(row.completed || 0) === 1;
+  const turnsUsed = Number(row.turns_used || 0);
+  const completed = Number(row.completed || 0) === 1;
   const completedAt = String(row.completed_at || '').trim();
   let resetAvailableAt = '';
 
@@ -1120,7 +1119,7 @@ export default {
           const norm = normalizeAiThreadRow(row, isPaidFlag);
           if (norm.expired_reset) {
             await db
-              .prepare("DELETE FROM ai_threads WHERE user_id = ? AND item_code = ?")
+              .prepare('DELETE FROM ai_threads WHERE user_id = ? AND item_code = ?')
               .bind(userKey, row.item_code)
               .run();
           } else {
@@ -1134,11 +1133,9 @@ export default {
       // 8e. POST /api/ai-coach
       // Actions:
       //   - 'start': Launches prompt -> AI presents Question 1 (0 turns used)
+      //   - 'nudge': Escape Hatch ('simpler' or 'choices') -> does NOT consume a turn
       //   - 'reply': Member answers Q1..Qn -> increments turns_used (1..3 Free, 1..6 Paid)
-      //              Turns 2+ dig deeper into Q1 answer to clarify, surface learning,
-      //              and reflect accountability/value (no problem-solving or action homework).
-      //              Final turn auto-generates summary & locks (permanent for Free, 24h for Paid).
-      //   - 'summarize': Early wrap-up after >= 1 turn -> generates summary & locks.
+      //   - 'summarize': Early wrap-up after >= 1 turn -> generates summary & locks
       if (path === '/api/ai-coach' && request.method === 'POST') {
         const user = await getAuthUser(request, db);
         if (!user) return jsonResponse({ error: 'Please log in first.' }, 401);
@@ -1160,6 +1157,7 @@ export default {
 
         const itemCode = String(body.item_code || '').trim();
         const action = String(body.action || 'reply').trim().toLowerCase();
+        const nudgeType = String(body.nudge_type || 'simpler').trim().toLowerCase();
         const promptText = String(body.prompt_text || '').trim();
         const userMessage = String(body.message || '').trim();
         const moduleContext = String(body.module_context || '').trim();
@@ -1171,7 +1169,6 @@ export default {
         const userKey = getUserKey(user);
         const maxTurns = isPaidFlag === 1 ? 6 : 3;
 
-        // Load existing persisted thread if any
         const existingRow = await db
           .prepare('SELECT item_code, messages_json, turns_used, completed, completed_at FROM ai_threads WHERE user_id = ? AND item_code = ?')
           .bind(userKey, itemCode)
@@ -1222,6 +1219,14 @@ export default {
           );
         }
 
+        const coreGuardrails = [
+          'LANGUAGE RULE: Write at a 10-year-old reading level. Use short sentences (under 18 words). Avoid jargon and fancy coaching buzzwords.',
+          'ONE QUESTION RULE: Never stack multiple questions. Ask ONLY ONE short, clear question at the end of your reply.',
+          'NO SUPERLATIVES: Never use words like "most proud", "greatest", or "unique zone of genius". Keep it grounded and modest.',
+          'NO SOLUTION MODE: Strictly forbidden to give advice, how-to steps, to-do lists, or ask what action they will take next.',
+          'GENERIC ANSWER NUDGE: If the member gives a safe or generic answer (e.g. "I use a to-do list" or "I help people reach goals"), warmly ask for one specific 2-sentence real moment with a real person.',
+        ].join('\n');
+
         let newTurnsUsed = thread.turns_used;
         let isFinalSummary = false;
         let coachingDirective = '';
@@ -1231,15 +1236,34 @@ export default {
           if (!promptText) {
             return jsonResponse({ error: 'Prompt text is required to start.' }, 400);
           }
-          // Reset fresh start at 0 turns used
           thread.messages = [];
           newTurnsUsed = 0;
-          coachingDirective =
-            'LAUNCH TURN (0 turns answered yet): Present the exercise prompt clearly and invitingly as Question 1 so the member can share their initial experience. Ask ONLY this opening question. Do NOT solve any problem, give advice, or assign action items.';
+          coachingDirective = [
+            'LAUNCH TURN (0 turns answered yet):',
+            'Warmly present the exercise prompt below as Question 1 in simple, everyday English.',
+            'Include 2 short, concrete everyday examples so the member does not freeze.',
+            'End with ONE short opening question.',
+          ].join('\n');
           llmHistory.push({
             role: 'user',
             content: `Please begin this exercise with me using this prompt:\n\n${promptText}`,
           });
+        } else if (action === 'nudge') {
+          // Escape Hatch: does NOT increment turns_used
+          const nudgeUserText =
+            nudgeType === 'choices'
+              ? 'Give me 3 simple choices to pick from.'
+              : 'That feels a bit hard. Can you ask it in simpler words?';
+
+          coachingDirective =
+            nudgeType === 'choices'
+              ? 'ESCAPE HATCH (3 CHOICES): Give the member 3 short, concrete, everyday choices (A, B, C) they can pick from to answer your last question. Keep each choice under 15 words.'
+              : 'ESCAPE HATCH (SIMPLER): Rephrase your last question in very simple 10-year-old English with one quick everyday example. Keep it to 2 short sentences.';
+
+          for (const m of thread.messages) {
+            llmHistory.push({ role: m.role, content: m.text });
+          }
+          llmHistory.push({ role: 'user', content: nudgeUserText });
         } else if (action === 'summarize') {
           if (thread.turns_used < 1) {
             return jsonResponse({ error: 'Please answer at least one question before summarizing.' }, 400);
@@ -1251,10 +1275,10 @@ export default {
               : `As a free user, you have completed ${thread.turns_used} ${thread.turns_used === 1 ? 'turn' : 'turns'}. Here is your summary:`;
 
           coachingDirective = [
-            'EARLY WRAP-UP SUMMARY: The member chose to summarize and conclude now. Do NOT ask any follow-up question.',
+            'EARLY WRAP-UP SUMMARY: The member chose to wrap up now. Do NOT ask any follow-up question.',
             `Start your reply with the exact line: "${tierPrefix}"`,
-            'Synthesize the clarity, lived learning, and tangible value uncovered in their answers into a clean, well-structured foundation statement they can save directly into their Course Blueprint.',
-            'Do NOT prescribe action steps or homework.',
+            'Use their own exact words to build a clean, clear Course Blueprint summary showing the real value of their lived experience.',
+            'Run an 8-year-old clarity check so there is zero jargon. Do NOT give advice or action steps.',
             'End your reply with the exact line: "If you want to continue, just copy this chat, paste it into your go-to AI, and keep going."',
           ].join('\n');
 
@@ -1263,7 +1287,7 @@ export default {
           }
           llmHistory.push({
             role: 'user',
-            content: 'Please summarize our conversation now so I can save it to my Course Blueprint and conclude.',
+            content: 'Please summarize our conversation now so I can save it to my Course Blueprint.',
           });
         } else {
           // Standard member answer ('reply')
@@ -1271,7 +1295,6 @@ export default {
             return jsonResponse({ error: 'Please enter your response first.' }, 400);
           }
 
-          // If user replies directly without clicking Start first, seed the prompt context
           if (thread.messages.length === 0 && promptText) {
             thread.messages.push({ role: 'assistant', text: promptText });
           }
@@ -1301,17 +1324,40 @@ export default {
             coachingDirective = [
               `FINAL TURN (${newTurnsUsed} of ${maxTurns} completed): Do NOT ask a follow-up question.`,
               `Start your reply with the exact line: "${tierPrefix}"`,
-              'Synthesize the clarity, lived learning, and tangible value uncovered across their answers into a clean, well-structured foundation statement they can save directly into their Course Blueprint.',
-              'Do NOT prescribe action steps, fixes, or homework.',
+              'Use their own exact words to compile a clear, proud Course Blueprint summary that mirrors the real value of their lived experience.',
+              'Keep it plain and jargon-free (8-year-old clarity check). Do NOT prescribe action steps or homework.',
               'End your reply with the exact line: "If you want to continue, just copy this chat, paste it into your go-to AI, and keep going."',
             ].join('\n');
           } else {
+            // Auto-pivot across beats so AI never traps user in a rabbit hole
+            let beatGuide = '';
+            if (isPaidFlag === 0) {
+              // 3-turn Free Teaser arc
+              if (newTurnsUsed === 1) {
+                beatGuide = 'BEAT 2 (1 WIN + 1 FRICTION): Warmly reflect what they shared, then pivot to ask for one short real moment they felt in Flow helping someone, OR one frustration they refuse to tolerate.';
+              } else {
+                beatGuide = 'BEAT 3 (PATTERN MIRROR): Compare what they shared so far, mirror back the hidden pattern using their own exact words, and ask a simple yes/tweak check ("Does this sound like you, or what feels off?").';
+              }
+            } else {
+              // 6-turn Paid arc
+              if (newTurnsUsed === 1) {
+                beatGuide = 'BEAT 2 (CONCRETE STORY): Stay anchored to their first answer, clarify one detail, and ask for one small, specific 2-sentence real moment that shows this in action.';
+              } else if (newTurnsUsed === 2) {
+                beatGuide = 'BEAT 3 (CONTRAST ENGINE): Pivot cleanly. Ask for one short moment of friction or disappointment that contrasts with their win so we can spot what was missing.';
+              } else if (newTurnsUsed === 3) {
+                beatGuide = 'BEAT 4 (RULES & IDENTITY): Name the hidden pattern from the contrast using their own words, propose 2-3 simple rules they live by, and ask if those words feel right.';
+              } else if (newTurnsUsed === 4) {
+                beatGuide = 'BEAT 5 (COMMUNITY MIRROR): Reflect their value through the eyes of the person they serve, in plain 8-year-old English, and ask what part feels truest to them.';
+              } else {
+                beatGuide = 'BEAT 6 (GENTLE STRESS TEST): Ask one warm, grounded clarifying question to help them stand behind the value of their experience with full conviction.';
+              }
+            }
+
             coachingDirective = [
-              `REFLECTION TURN (Member just completed Turn ${newTurnsUsed} of ${maxTurns}):`,
-              'Dig deeper specifically into the answer the member gave to the first question and their latest reply.',
-              'Your ONLY goals in this turn are to: (1) clarify what they really meant, (2) surface the deeper learning or principle inside their story, and (3) reflect accountability and the real value of their lived experience back to them.',
-              'STRICT RULE: Do NOT try to solve a problem, give unsolicited advice, or ask what action they plan to take next.',
-              'End with ONE sharp, grounded clarifying/deepening question.',
+              `REFLECTION TURN (Member completed Turn ${newTurnsUsed} of ${maxTurns}):`,
+              'Dig deeper into their lived experience to clarify, surface learning, and reflect accountability and value.',
+              'AUTO-PIVOT: Never get stuck digging endlessly into one negative loop. Move cleanly to the next beat below:',
+              beatGuide,
             ].join('\n');
           }
 
@@ -1321,13 +1367,13 @@ export default {
         }
 
         const systemPrompt = [
-          'You are a warm, incisive Legacy & Optimal Flow Coach guiding experienced coaches to articulate the true value of their life work, lived wisdom, and signature methods.',
-          'Keep responses concise, grounded, and deeply validating of their experience.',
+          'You are a warm, grounded Legacy & Flow Coach helping experienced pros see the true value of their life work.',
+          coreGuardrails,
           coachingDirective,
           moduleContext ? `Current Lesson/Module Context: ${moduleContext}` : '',
         ]
           .filter(Boolean)
-          .join('\n');
+          .join('\n\n');
 
         const messages = [{ role: 'system', content: systemPrompt }, ...llmHistory];
         const model = (env.AI_MODEL || '@cf/google/gemma-4-26b-a4b-it').trim();
