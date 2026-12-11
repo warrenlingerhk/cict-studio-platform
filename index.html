@@ -649,6 +649,37 @@
       display: flex;
       justify-content: flex-end;
     }
+    .ai-escape-row {
+      margin-top: 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .ai-escape-label {
+      font-size: .78rem;
+      font-weight: 800;
+      color: var(--slate);
+    }
+    .ai-escape-btn {
+      background: #FFFFFF;
+      border: 1.5px solid #CBD5E1;
+      color: var(--primary);
+      border-radius: 999px;
+      padding: 4px 12px;
+      font-size: .78rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: background .15s, border-color .15s;
+    }
+    .ai-escape-btn:hover {
+      background: var(--lightBlue);
+      border-color: var(--primary);
+    }
+    .ai-escape-btn:disabled {
+      opacity: 0.5;
+      cursor: default;
+    }
     .ai-followup-row {
       margin-top: 10px;
       display: flex;
@@ -669,13 +700,26 @@
       outline: none;
       border-color: var(--accent);
     }
+    .ai-cooldown-note {
+      margin-top: 10px;
+      padding: 9px 12px;
+      background: #F1F5F9;
+      border-radius: 8px;
+      font-size: .86rem;
+      font-weight: 700;
+      color: var(--primary);
+    }
     .answer-box-label {
-      font-size: .84rem;
+      font-size: .88rem;
       font-weight: 800;
-      text-transform: uppercase;
-      letter-spacing: .04em;
+      color: var(--primary);
+      margin-bottom: 2px;
+    }
+    .answer-box-sub {
+      font-size: .82rem;
+      font-weight: 600;
       color: var(--slate);
-      margin-bottom: 6px;
+      margin-bottom: 8px;
     }
 
     /* Interactive Answer & Poll Boxes */
@@ -1054,6 +1098,7 @@ let LESSONS = [];
 let CURRENT_LESSON = null;
 let CURRENT_BLOCK_ITEMS = {};
 let SAVED_ANSWERS_MAP = {};
+let AI_THREADS_BY_CODE = {};
 let WORKBOOK_ENTRIES = [];
 let USER_CREATED_AT_MS = 0;
 let LESSON_COUNTDOWN_INTERVAL = null;
@@ -1275,6 +1320,7 @@ function logout() {
   localStorage.clear();
   if (seenKey && wasSeen) localStorage.setItem(seenKey, wasSeen);
   USER_CREATED_AT_MS = 0;
+  AI_THREADS_BY_CODE = {};
   showHome();
 }
 
@@ -1330,7 +1376,6 @@ async function openWorkbook() {
     return;
   }
 
-  // Refresh user paid status before opening
   try {
     const meRes = await fetch('/api/me', { headers: { 'Authorization': 'Bearer ' + token } });
     if (meRes.ok) {
@@ -1368,7 +1413,6 @@ async function openWorkbook() {
     const data = await res.json();
     const rawRows = data.answers || [];
 
-    // Deduplicate to keep only the latest answer per item, and skip completion checkboxes
     const latestMap = new Map();
     for (const r of rawRows) {
       const code = String(r.item_code || '').trim();
@@ -1393,7 +1437,6 @@ async function openWorkbook() {
       return;
     }
 
-    // Group entries by lessonTab
     const groups = new Map();
     for (const entry of WORKBOOK_ENTRIES) {
       if (!groups.has(entry.lessonTab)) groups.set(entry.lessonTab, []);
@@ -2030,9 +2073,10 @@ async function loadUserSavedAnswers() {
   const token = localStorage.getItem('token');
   if (!token) return;
   try {
-    const [ansRes, meRes] = await Promise.all([
+    const [ansRes, meRes, threadsRes] = await Promise.all([
       fetch('/api/my-answers', { headers: { 'Authorization': 'Bearer ' + token } }),
-      fetch('/api/me', { headers: { 'Authorization': 'Bearer ' + token } })
+      fetch('/api/me', { headers: { 'Authorization': 'Bearer ' + token } }),
+      fetch('/api/ai-threads', { headers: { 'Authorization': 'Bearer ' + token } })
     ]);
     if (meRes.ok) {
       const me = await meRes.json();
@@ -2056,6 +2100,10 @@ async function loadUserSavedAnswers() {
         const key = `${row.lesson_tab}||${row.module}||${row.question}`;
         SAVED_ANSWERS_MAP[key] = row.answer;
       }
+    }
+    if (threadsRes.ok) {
+      const tData = await threadsRes.json();
+      AI_THREADS_BY_CODE = tData.threads || {};
     }
   } catch (e) {}
 }
@@ -2158,6 +2206,18 @@ async function openLesson(idx) {
   host.innerHTML = modulesHtml + lessonCompleteHtml;
   updateLessonCompleteState();
   startLessonCountdowns();
+  hydrateAllAiCoachBlocks();
+}
+
+function hydrateAllAiCoachBlocks() {
+  for (const [uid, item] of Object.entries(CURRENT_BLOCK_ITEMS)) {
+    if (item.type !== 'prompt') continue;
+    const savedThread = AI_THREADS_BY_CODE[item.itemCode];
+    if (savedThread) {
+      window.AI_COACH_STATE[uid] = savedThread;
+      renderAiCoachState(uid);
+    }
+  }
 }
 
 function startLessonCountdowns() {
@@ -2427,8 +2487,8 @@ function renderCmsBlock(item, mIdx, bIdx) {
           ` : `
             <textarea class="answer-input" id="ans-in-${uid}" placeholder="${escapeHtml(item.extra1 || 'Write your answer here...')}">${escapeHtml(savedVal)}</textarea>
             <div class="action-row">
-              <button class="btn cta small" id="ans-btn-${uid}" onclick="submitLessonAnswer(${mIdx}, ${bIdx})">Submit Answer</button>
-              <span class="action-status" id="ans-st-${uid}" style="color: var(--green);">${savedVal ? 'Saved to your workbook!' : ''}</span>
+              <button class="btn cta small" id="ans-btn-${uid}" onclick="submitLessonAnswer(${mIdx}, ${bIdx})">Save to Course Blueprint</button>
+              <span class="action-status" id="ans-st-${uid}" style="color: var(--green);">${savedVal ? 'Saved to your Course Blueprint!' : ''}</span>
             </div>
           `}
         </div>
@@ -2444,7 +2504,7 @@ function renderCmsBlock(item, mIdx, bIdx) {
       || SAVED_ANSWERS_MAP[`${lessonTab}||${modTitle}||${qText}`]
       || '';
 
-    const maxRuns = isPaidUser ? 6 : 3;
+    const maxTurns = isPaidUser ? 6 : 3;
     const copyIconSvg = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>`;
 
     if (isLocked) {
@@ -2457,7 +2517,7 @@ function renderCmsBlock(item, mIdx, bIdx) {
                 <span class="exp-arrow">&#128274;</span>
               </div>
             </div>
-            <div class="locked-notice">Paid Members Only — Upgrade on this site to expand the full prompt, run the built-in AI Coach, and save your answers to your workbook.</div>
+            <div class="locked-notice">Paid Members Only — Upgrade on this site to expand the full prompt, run the built-in AI Coach, and save your Course Blueprint.</div>
           </div>
         </div>`;
     }
@@ -2485,29 +2545,41 @@ function renderCmsBlock(item, mIdx, bIdx) {
             <div class="ai-coach-head">
               <span class="ai-coach-label">
                 &#10024; Built-In AI Coach
-                <span class="ai-runs-pill" id="ai-runs-${uid}">0 / ${maxRuns} runs</span>
+                <span class="ai-runs-pill" id="ai-runs-${uid}">0 / ${maxTurns} turns</span>
               </span>
               <div style="display:flex; gap:8px; flex-wrap:wrap;">
                 <button type="button" class="copy-icon-btn hidden" id="ai-copy-chat-${uid}" onclick="copyFullAiChat('${uid}', this)">
                   ${copyIconSvg}
                   <span>Copy Full Chat</span>
                 </button>
-                <button type="button" class="btn cta small" id="ai-run-${uid}" onclick="runPromptWithAiCoach('${uid}')">&#9654; Run Prompt with AI Coach</button>
+                <button type="button" class="btn cta small" id="ai-run-${uid}" onclick="startAiCoach('${uid}')">&#9654; Start AI Coach</button>
               </div>
             </div>
+
             <div class="ai-chat-thread hidden" id="ai-chat-${uid}"></div>
-            <div class="ai-followup-row hidden" id="ai-follow-row-${uid}">
-              <input type="text" class="ai-followup-input" id="ai-follow-in-${uid}" placeholder="Reply to refine with AI Coach (e.g., 'Make this warmer' or paste your notes)..." onkeydown="if(event.key==='Enter'){event.preventDefault();sendAiCoachFollowup('${uid}');}">
-              <button type="button" class="btn primary small" id="ai-follow-btn-${uid}" onclick="sendAiCoachFollowup('${uid}')">Send</button>
+
+            <div class="ai-escape-row hidden" id="ai-escape-row-${uid}">
+              <span class="ai-escape-label">Stuck? (Free help):</span>
+              <button type="button" class="ai-escape-btn" id="ai-esc-simpler-${uid}" onclick="sendAiNudge('${uid}', 'simpler')">Too hard — ask it simpler</button>
+              <button type="button" class="ai-escape-btn" id="ai-esc-choices-${uid}" onclick="sendAiNudge('${uid}', 'choices')">Give me 3 choices</button>
             </div>
+
+            <div class="ai-followup-row hidden" id="ai-follow-row-${uid}">
+              <input type="text" class="ai-followup-input" id="ai-follow-in-${uid}" placeholder="Type your answer here..." onkeydown="if(event.key==='Enter'){event.preventDefault();sendAiCoachReply('${uid}');}">
+              <button type="button" class="btn primary small" id="ai-follow-btn-${uid}" onclick="sendAiCoachReply('${uid}')">Send</button>
+              <button type="button" class="btn ghost small hidden" id="ai-sum-btn-${uid}" onclick="summarizeAiCoach('${uid}')">Summarize to End Chat</button>
+            </div>
+
+            <div class="ai-cooldown-note hidden" id="ai-cooldown-${uid}"></div>
             <div class="action-status" id="ai-st-${uid}" style="color: var(--red); margin-top:6px;"></div>
           </div>
 
-          <div class="answer-box-label">Your Final Refined Answer (Saved to Workbook):</div>
-          <textarea class="answer-input" id="ans-in-${uid}" placeholder="${escapeHtml(item.extra1 || 'Paste or refine your final answer here...')}">${escapeHtml(savedVal)}</textarea>
+          <div class="answer-box-label">Your Course Blueprint Entry (Saved to My Workbook)</div>
+          <div class="answer-box-sub">These answers assemble your master course foundation.</div>
+          <textarea class="answer-input" id="ans-in-${uid}" placeholder="${escapeHtml(item.extra1 || 'Your AI summary will appear here, or write your refined answer...')}">${escapeHtml(savedVal)}</textarea>
           <div class="action-row">
-            <button class="btn cta small" id="ans-btn-${uid}" onclick="submitLessonAnswer(${mIdx}, ${bIdx})">Submit Answer</button>
-            <span class="action-status" id="ans-st-${uid}" style="color: var(--green);">${savedVal ? 'Saved to your workbook!' : ''}</span>
+            <button class="btn cta small" id="ans-btn-${uid}" onclick="submitLessonAnswer(${mIdx}, ${bIdx})">Save to Course Blueprint</button>
+            <span class="action-status" id="ans-st-${uid}" style="color: var(--green);">${savedVal ? 'Saved to your Course Blueprint!' : ''}</span>
           </div>
         </div>
       </div>`;
@@ -2590,9 +2662,9 @@ function toggleModule(mIdx) {
 }
 
 // ============================================================================
-// 1-CLICK COPY PROMPT & BUILT-IN AI COACH HELPERS
+// 1-CLICK COPY PROMPT & PERSISTENT BUILT-IN AI COACH HELPERS
 // ============================================================================
-window.AI_COACH_THREADS = window.AI_COACH_THREADS || {};
+window.AI_COACH_STATE = window.AI_COACH_STATE || {};
 
 function copyPromptText(uid, btnEl) {
   const qEl = document.getElementById('ans-q-' + uid);
@@ -2602,7 +2674,8 @@ function copyPromptText(uid, btnEl) {
 }
 
 function copyFullAiChat(uid, btnEl) {
-  const thread = window.AI_COACH_THREADS[uid] || [];
+  const st = window.AI_COACH_STATE[uid];
+  const thread = st?.messages || [];
   if (thread.length === 0) return;
   const formatted = thread
     .map(m => `${m.role === 'assistant' ? 'AI Coach' : 'Me'}:\n${m.text}`)
@@ -2643,52 +2716,93 @@ function fallbackCopyText(text) {
   document.body.removeChild(ta);
 }
 
-function renderAiCoachThread(uid, isFinalRun = false) {
-  const thread = window.AI_COACH_THREADS[uid] || [];
+function formatCooldownRemaining(isoStr) {
+  const targetMs = Date.parse(isoStr);
+  if (!targetMs || isNaN(targetMs)) return '';
+  const diff = targetMs - Date.now();
+  if (diff <= 0) return 'Ready to restart! Refresh to begin a fresh 6-turn reflection.';
+  const hrs = Math.floor(diff / 3600000);
+  const mins = Math.floor((diff % 3600000) / 60000);
+  return `Completed! Your 6-turn reflection resets in ${hrs}h ${mins}m.`;
+}
+
+function renderAiCoachState(uid) {
+  const st = window.AI_COACH_STATE[uid];
+  if (!st) return;
+
+  const thread = st.messages || [];
+  const turnsUsed = Number(st.turns_used || 0);
+  const maxTurns = Number(st.max_turns || (userHasPaidAccess() ? 6 : 3));
+  const completed = Boolean(st.completed);
+
   const chatEl = document.getElementById('ai-chat-' + uid);
+  const escapeRow = document.getElementById('ai-escape-row-' + uid);
   const followRow = document.getElementById('ai-follow-row-' + uid);
   const copyChatBtn = document.getElementById('ai-copy-chat-' + uid);
   const runBtn = document.getElementById('ai-run-' + uid);
-  if (!chatEl) return;
+  const sumBtn = document.getElementById('ai-sum-btn-' + uid);
+  const runsPill = document.getElementById('ai-runs-' + uid);
+  const cooldownEl = document.getElementById('ai-cooldown-' + uid);
+
+  if (runsPill) runsPill.innerText = `${turnsUsed} / ${maxTurns} turns`;
 
   if (thread.length === 0) {
-    chatEl.classList.add('hidden');
+    if (chatEl) chatEl.classList.add('hidden');
+    if (escapeRow) escapeRow.classList.add('hidden');
     if (followRow) followRow.classList.add('hidden');
     if (copyChatBtn) copyChatBtn.classList.add('hidden');
+    if (runBtn) runBtn.classList.remove('hidden');
+    if (cooldownEl) cooldownEl.classList.add('hidden');
     return;
   }
 
-  chatEl.classList.remove('hidden');
+  if (chatEl) chatEl.classList.remove('hidden');
   if (copyChatBtn) copyChatBtn.classList.remove('hidden');
-  if (followRow) {
-    if (isFinalRun) followRow.classList.add('hidden');
-    else followRow.classList.remove('hidden');
-  }
-  if (runBtn && isFinalRun) {
-    runBtn.classList.add('hidden');
-  }
+  if (runBtn) runBtn.classList.add('hidden');
 
-  chatEl.innerHTML = thread.map((msg, idx) => {
-    if (msg.role === 'user') {
-      return `<div class="ai-msg user">${escapeHtml(msg.text)}</div>`;
+  if (completed) {
+    if (escapeRow) escapeRow.classList.add('hidden');
+    if (followRow) followRow.classList.add('hidden');
+    if (cooldownEl) {
+      cooldownEl.classList.remove('hidden');
+      if (st.reset_available_at) {
+        cooldownEl.innerText = formatCooldownRemaining(st.reset_available_at);
+      } else {
+        cooldownEl.innerText = 'Free 3-turn reflection complete. Copy this chat to your go-to AI, or upgrade for 6 turns.';
+      }
     }
-    return `
-      <div class="ai-msg assistant">
-        <div>${escapeHtml(msg.text)}</div>
-        <div class="ai-msg-actions">
-          <button type="button" class="copy-icon-btn" onclick="copyAiReplyToAnswer('${uid}', ${idx}, this)">
-            <span>&#8595; Copy to My Answer Box</span>
-          </button>
-        </div>
-      </div>
-    `;
-  }).join('');
+  } else {
+    if (escapeRow) escapeRow.classList.remove('hidden');
+    if (followRow) followRow.classList.remove('hidden');
+    if (cooldownEl) cooldownEl.classList.add('hidden');
+    if (sumBtn) {
+      if (turnsUsed >= 1) sumBtn.classList.remove('hidden');
+      else sumBtn.classList.add('hidden');
+    }
+  }
 
-  chatEl.scrollTop = chatEl.scrollHeight;
+  if (chatEl) {
+    chatEl.innerHTML = thread.map((msg, idx) => {
+      if (msg.role === 'user') {
+        return `<div class="ai-msg user">${escapeHtml(msg.text)}</div>`;
+      }
+      return `
+        <div class="ai-msg assistant">
+          <div>${escapeHtml(msg.text)}</div>
+          <div class="ai-msg-actions">
+            <button type="button" class="copy-icon-btn" onclick="copyAiReplyToBlueprint('${uid}', ${idx}, this)">
+              <span>&#8595; Save Summary to My Course Blueprint</span>
+            </button>
+          </div>
+        </div>
+      `;
+    }).join('');
+    chatEl.scrollTop = chatEl.scrollHeight;
+  }
 }
 
-function copyAiReplyToAnswer(uid, msgIdx, btnEl) {
-  const thread = window.AI_COACH_THREADS[uid] || [];
+function copyAiReplyToBlueprint(uid, msgIdx, btnEl) {
+  const thread = window.AI_COACH_STATE[uid]?.messages || [];
   const msg = thread[msgIdx];
   const ansInput = document.getElementById('ans-in-' + uid);
   if (!msg || !ansInput) return;
@@ -2700,45 +2814,56 @@ function copyAiReplyToAnswer(uid, msgIdx, btnEl) {
   if (btnEl) {
     const span = btnEl.querySelector('span');
     btnEl.classList.add('copied');
-    if (span) span.innerText = 'Copied to Answer Box!';
+    if (span) span.innerText = 'Moved to Blueprint Box!';
     setTimeout(() => {
       btnEl.classList.remove('copied');
-      if (span) span.innerText = '↓ Copy to My Answer Box';
+      if (span) span.innerText = '↓ Save Summary to My Course Blueprint';
     }, 2000);
   }
 }
 
-async function runPromptWithAiCoach(uid) {
-  const qEl = document.getElementById('ans-q-' + uid);
-  const promptText = qEl ? qEl.innerText.trim() : '';
-  if (!promptText) return;
+function setAiControlsBusy(uid, busy, label) {
+  const runBtn = document.getElementById('ai-run-' + uid);
+  const followBtn = document.getElementById('ai-follow-btn-' + uid);
+  const sumBtn = document.getElementById('ai-sum-btn-' + uid);
+  const esc1 = document.getElementById('ai-esc-simpler-' + uid);
+  const esc2 = document.getElementById('ai-esc-choices-' + uid);
 
-  window.AI_COACH_THREADS[uid] = [];
-  await callAiCoachApi(uid, promptText);
+  if (runBtn) { runBtn.disabled = busy; runBtn.innerText = busy ? (label || 'Starting...') : '▶ Start AI Coach'; }
+  if (followBtn) { followBtn.disabled = busy; followBtn.innerText = busy ? '...' : 'Send'; }
+  if (sumBtn) { sumBtn.disabled = busy; sumBtn.innerText = busy ? 'Wrapping up...' : 'Summarize to End Chat'; }
+  if (esc1) esc1.disabled = busy;
+  if (esc2) esc2.disabled = busy;
 }
 
-async function sendAiCoachFollowup(uid) {
+async function startAiCoach(uid) {
+  await callAiCoachEndpoint(uid, { action: 'start' });
+}
+
+async function sendAiNudge(uid, nudgeType) {
+  await callAiCoachEndpoint(uid, { action: 'nudge', nudge_type: nudgeType });
+}
+
+async function sendAiCoachReply(uid) {
   const input = document.getElementById('ai-follow-in-' + uid);
   const text = (input ? input.value : '').trim();
   if (!text) return;
   input.value = '';
-  await callAiCoachApi(uid, text);
+  await callAiCoachEndpoint(uid, { action: 'reply', message: text });
 }
 
-async function callAiCoachApi(uid, userText) {
+async function summarizeAiCoach(uid) {
+  await callAiCoachEndpoint(uid, { action: 'summarize' });
+}
+
+async function callAiCoachEndpoint(uid, extraPayload) {
   const statusEl = document.getElementById('ai-st-' + uid);
-  const runBtn = document.getElementById('ai-run-' + uid);
-  const followBtn = document.getElementById('ai-follow-btn-' + uid);
-  const runsPill = document.getElementById('ai-runs-' + uid);
+  const qEl = document.getElementById('ans-q-' + uid);
   const item = CURRENT_BLOCK_ITEMS[uid] || {};
+  const promptText = qEl ? qEl.innerText.trim() : '';
 
   if (statusEl) statusEl.innerText = '';
-  window.AI_COACH_THREADS[uid] = window.AI_COACH_THREADS[uid] || [];
-  window.AI_COACH_THREADS[uid].push({ role: 'user', text: userText });
-  renderAiCoachThread(uid, false);
-
-  if (runBtn) { runBtn.disabled = true; runBtn.innerText = 'Thinking...'; }
-  if (followBtn) { followBtn.disabled = true; followBtn.innerText = '...'; }
+  setAiControlsBusy(uid, true, extraPayload.action === 'start' ? 'Starting...' : 'Thinking...');
 
   const modObj = CMS_ITEMS.find(x => x.lesson === CURRENT_LESSON?.id && x.module === item.module);
   const contextStr = [
@@ -2755,33 +2880,46 @@ async function callAiCoachApi(uid, userText) {
         'Authorization': 'Bearer ' + localStorage.getItem('token')
       },
       body: JSON.stringify({
+        item_code: item.itemCode || uid,
         is_paid_item: Boolean(item.paid),
+        prompt_text: promptText,
         module_context: contextStr,
-        messages: window.AI_COACH_THREADS[uid]
+        ...extraPayload
       })
     });
     const data = await res.json();
     if (res.ok && data.ok) {
-      window.AI_COACH_THREADS[uid].push({ role: 'assistant', text: data.reply || '' });
-      const maxRuns = data.max_runs || (userHasPaidAccess() ? 6 : 3);
-      const runsUsed = data.runs_used || window.AI_COACH_THREADS[uid].filter(m => m.role === 'user').length;
-      if (runsPill) runsPill.innerText = `${runsUsed} / ${maxRuns} runs`;
-      renderAiCoachThread(uid, Boolean(data.is_final_run || runsUsed >= maxRuns));
-    } else {
-      window.AI_COACH_THREADS[uid].pop();
-      renderAiCoachThread(uid, res.status === 429);
-      if (statusEl) {
-        statusEl.innerText = data.error || 'Could not reach AI Coach.';
+      window.AI_COACH_STATE[uid] = {
+        item_code: item.itemCode || uid,
+        messages: data.messages || [],
+        turns_used: data.turns_used || 0,
+        max_turns: data.max_turns || (userHasPaidAccess() ? 6 : 3),
+        completed: Boolean(data.completed),
+        reset_available_at: data.reset_available_at || ''
+      };
+      AI_THREADS_BY_CODE[item.itemCode || uid] = window.AI_COACH_STATE[uid];
+      renderAiCoachState(uid);
+
+      // Auto-populate the Course Blueprint box when the final summary arrives
+      if (data.completed && data.reply) {
+        const ansInput = document.getElementById('ans-in-' + uid);
+        const ansSt = document.getElementById('ans-st-' + uid);
+        if (ansInput) {
+          ansInput.value = data.reply;
+          if (ansSt) {
+            ansSt.style.color = 'var(--primary)';
+            ansSt.innerText = 'Summary added below — review and click Save to Course Blueprint!';
+          }
+        }
       }
+    } else {
+      if (statusEl) statusEl.innerText = data.error || 'Could not reach AI Coach.';
     }
   } catch (err) {
-    window.AI_COACH_THREADS[uid].pop();
-    renderAiCoachThread(uid, false);
     if (statusEl) statusEl.innerText = 'Network error connecting to AI Coach.';
   }
 
-  if (runBtn) { runBtn.disabled = false; runBtn.innerText = '▶ Run Prompt with AI Coach'; }
-  if (followBtn) { followBtn.disabled = false; followBtn.innerText = 'Send'; }
+  setAiControlsBusy(uid, false);
 }
 
 async function submitLessonAnswer(mIdx, bIdx) {
@@ -2834,7 +2972,7 @@ async function submitLessonAnswer(mIdx, bIdx) {
     if (res.ok && data.ok) {
       if (itemCode) SAVED_ANSWERS_MAP['code||' + itemCode] = answerText;
       statusEl.style.color = 'var(--green)';
-      statusEl.innerText = 'Saved to your workbook!';
+      statusEl.innerText = 'Saved to your Course Blueprint!';
     } else {
       statusEl.style.color = 'var(--red)';
       statusEl.innerText = data.error || 'Could not save answer.';
@@ -2845,7 +2983,7 @@ async function submitLessonAnswer(mIdx, bIdx) {
   }
 
   btn.disabled = false;
-  btn.innerText = 'Submit Answer';
+  btn.innerText = 'Save to Course Blueprint';
 }
 
 async function submitPollVote(mIdx, bIdx) {
