@@ -1,3124 +1,1813 @@
 
 
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title id="tab-title">Platform</title>
-  <link rel="icon" type="image/png" id="tab-favicon" href="">
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700;800&family=Nunito+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
-  <style>
-    :root {
-      --primary: #FFFFFF;
-      --accent: #FFFFFF;
-      --bg: #FFFFFF;
-      --slate: #6C757D;
-      --lightBlue: #E9ECEF;
-      --red: #C62828;
-      --green: #1B7F3B;
-    }
-    * { box-sizing: border-box; }
-    html { scroll-behavior: smooth; margin: 0; padding: 0; background: #FFFFFF; }
-    body {
-      background: var(--bg);
-      color: var(--primary);
-      font-family: 'Nunito Sans', sans-serif;
-      margin: 0;
-      padding: 0;
-      font-size: 16px;
-      opacity: 0;
-      transition: opacity 0.12s ease-in;
-    }
-    body.ready { opacity: 1; }
-    h1, h2, h3, h4, .brand { font-family: 'Poppins', sans-serif; }
-    .hidden { display: none !important; }
-    .wrap { width: min(1150px, 94%); margin-inline: auto; }
-    .site-head {
-      position: sticky;
-      top: 0;
-      z-index: 50;
-      background: var(--bg);
-      border-top: none;
-      border-bottom: 3px solid var(--primary);
-      width: 100%;
-    }
-    .head-in { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; gap: 10px; flex-wrap: wrap; }
-    .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 1.25rem; color: var(--primary); text-decoration: none; }
-    .brand-logo { width: 44px; height: 44px; object-fit: contain; }
-    .btn { border-radius: 999px; font-weight: 800; cursor: pointer; transition: transform .15s, opacity .15s, background .15s; font-family: 'Nunito Sans'; border: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; text-decoration: none; }
-    .btn:hover { transform: translateY(-2px); }
-    .btn:disabled { opacity: 0.6; cursor: default; transform: none; }
-    .btn.small { padding: 7px 18px; font-size: .88rem; }
-    .btn.ghost { background: #fff; border: 2px solid var(--primary); color: var(--primary); }
-    .btn.ghost:hover { background: var(--lightBlue); }
-    .btn.cta { background: var(--accent); color: #fff; box-shadow: 0 4px 0 rgba(0,0,0,.15); }
-    .btn.primary { background: var(--primary); color: #fff; }
-    .btn.danger { background: #fee2e2; color: var(--red); border: 1.5px solid #fecaca; }
-
-    /* Name Pill + Hover Tooltip */
-    .name-chip {
-      position: relative;
-      background: #fff;
-      border: 2px solid var(--primary);
-      color: var(--primary);
-      border-radius: 999px;
-      padding: 7px 18px;
-      font-size: .88rem;
-      font-weight: 800;
-      cursor: pointer;
-      transition: transform .15s, background .15s;
-      display: inline-flex;
-      align-items: center;
-    }
-    .name-chip:hover { transform: translateY(-2px); background: var(--lightBlue); }
-    .name-chip::after {
-      content: 'Click to change your name or password';
-      position: absolute;
-      top: calc(100% + 10px);
-      left: 50%;
-      transform: translateX(-50%) translateY(-4px);
-      background: var(--primary);
-      color: #fff;
-      font-size: .78rem;
-      font-weight: 700;
-      white-space: nowrap;
-      padding: 7px 12px;
-      border-radius: 8px;
-      box-shadow: 0 6px 18px rgba(0,0,0,.18);
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity .15s ease, transform .15s ease;
-      z-index: 80;
-    }
-    .name-chip::before {
-      content: '';
-      position: absolute;
-      top: calc(100% + 4px);
-      left: 50%;
-      transform: translateX(-50%);
-      border: 6px solid transparent;
-      border-bottom-color: var(--primary);
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity .15s ease;
-      z-index: 80;
-    }
-    .name-chip:hover::after,
-    .name-chip:focus-visible::after {
-      opacity: 1;
-      transform: translateX(-50%) translateY(0);
-    }
-    .name-chip:hover::before,
-    .name-chip:focus-visible::before {
-      opacity: 1;
-    }
-
-    .layout { display: grid; grid-template-columns: 1.2fr .8fr; gap: 28px; padding: 26px 0 70px; align-items: start; }
-    .card { background: #fff; border-radius: 18px; box-shadow: 0 8px 24px rgba(0,0,0,.08); }
-    .hero { overflow: hidden; display: grid; grid-template-columns: 1.2fr .8fr; }
-    .hero-media { background: linear-gradient(135deg, var(--primary) 0%, var(--accent) 100%); width: 100%; min-height: 240px; }
-    .hero-copy { padding: 34px 30px 28px; }
-    .hero-tagline { font-size: .82rem; font-weight: 800; text-transform: uppercase; letter-spacing: .08em; color: var(--accent); margin: 0 0 8px; }
-    .hero h1 { font-size: clamp(1.5rem, 3.8vw, 2.3rem); font-weight: 800; line-height: 1.2; margin: 0; color: var(--primary); }
-    .hero-bullets { list-style: none; padding: 0; margin: 16px 0 0; }
-    .hero-bullets li { font-size: 1.05rem; font-weight: 700; color: var(--slate); margin-bottom: 8px; padding-left: 22px; position: relative; }
-    .hero-bullets li::before { content: '•'; color: var(--accent); font-weight: 800; position: absolute; left: 0; }
-
-    /* Collapsible Skool-Style Calendar & Associated Courses Banners */
-    .cal-section { margin-top: 22px; overflow: hidden; border-left: 5px solid var(--accent); }
-    .cal-banner {
-      padding: 16px 24px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
-      cursor: pointer;
-      user-select: none;
-      background: #fff;
-      transition: background .15s;
-    }
-    .cal-banner:hover { background: #fafbfd; }
-    .cal-banner-left { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-    .cal-banner-title { font-family: 'Poppins', sans-serif; font-weight: 800; font-size: 1.08rem; color: var(--primary); }
-    .cal-next-pill {
-      background: var(--lightBlue);
-      color: var(--primary);
-      font-size: .82rem;
-      font-weight: 800;
-      padding: 4px 12px;
-      border-radius: 999px;
-    }
-    .cal-chevron { color: var(--accent); font-weight: 900; font-size: .95rem; transition: transform .2s; }
-    .cal-section.open .cal-chevron { transform: rotate(180deg); }
-    .cal-body { display: none; padding: 18px 22px 24px; border-top: 1px solid #eef2f7; background: #fcfdfe; }
-    .cal-section.open .cal-body { display: block; }
-
-    .other-courses-list { display: flex; flex-direction: column; gap: 10px; }
-    .other-course-link {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      padding: 12px 16px;
-      border-radius: 12px;
-      border: 2px solid var(--primary);
-      background: #fff;
-      color: var(--primary);
-      font-weight: 800;
-      font-size: .95rem;
-      text-decoration: none;
-      transition: background .15s, color .15s, transform .15s;
-    }
-    .other-course-link:hover {
-      background: var(--primary);
-      color: #fff;
-      transform: translateY(-2px);
-    }
-
-    .cal-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
-    .cal-nav { display: flex; align-items: center; gap: 10px; }
-    .cal-month-label { font-family: 'Poppins', sans-serif; font-weight: 800; font-size: 1.05rem; color: var(--primary); min-width: 150px; text-align: center; }
-    .cal-icon-btn {
-      width: 34px;
-      height: 34px;
-      border-radius: 999px;
-      border: 1.5px solid #dbe2ea;
-      background: #fff;
-      color: var(--primary);
-      font-weight: 800;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      transition: background .15s, transform .15s;
-    }
-    .cal-icon-btn:hover { background: var(--lightBlue); transform: translateY(-1px); }
-    .cal-add-btn {
-      width: 36px;
-      height: 36px;
-      border-radius: 999px;
-      border: none;
-      background: var(--accent);
-      color: #fff;
-      font-size: 1.35rem;
-      font-weight: 800;
-      line-height: 1;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      box-shadow: 0 3px 0 rgba(0,0,0,.15);
-    }
-    .cal-add-btn:hover { transform: translateY(-2px); }
-
-    .cal-grid-wrap { border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden; background: #fff; }
-    .cal-weekdays { display: grid; grid-template-columns: repeat(7, 1fr); background: #f8fafc; border-bottom: 1px solid #e2e8f0; }
-    .cal-weekdays div { padding: 8px 4px; text-align: center; font-size: .78rem; font-weight: 800; color: var(--slate); text-transform: uppercase; }
-    .cal-days { display: grid; grid-template-columns: repeat(7, 1fr); }
-    .cal-cell {
-      min-height: 82px;
-      border-right: 1px solid #eef2f7;
-      border-bottom: 1px solid #eef2f7;
-      padding: 6px;
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-      background: #fff;
-    }
-    .cal-cell:nth-child(7n) { border-right: none; }
-    .cal-cell.other-month { background: #f9fafb; color: #94a3b8; }
-    .cal-day-num { font-size: .8rem; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 999px; }
-    .cal-cell.today .cal-day-num { background: #e53935; color: #fff; }
-    .cal-event-chip {
-      background: var(--primary);
-      color: #fff;
-      font-size: .72rem;
-      font-weight: 700;
-      padding: 3px 6px;
-      border-radius: 6px;
-      cursor: pointer;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      border-left: 3px solid var(--accent);
-      transition: opacity .15s;
-    }
-    .cal-event-chip:hover { opacity: 0.9; }
-    .cal-event-chip.selected { outline: 2px solid var(--accent); }
-
-    /* Expanded Event Detail Card */
-    .event-detail-card {
-      margin-top: 16px;
-      background: #fff;
-      border: 2px solid var(--accent);
-      border-radius: 14px;
-      overflow: hidden;
-      box-shadow: 0 6px 20px rgba(0,0,0,.07);
-    }
-    .event-cover { width: 100%; max-height: 210px; object-fit: cover; display: block; }
-    .event-detail-body { padding: 18px 20px; }
-    .event-meta-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
-    .event-badge { font-size: .74rem; font-weight: 800; padding: 3px 10px; border-radius: 999px; text-transform: uppercase; letter-spacing: .04em; }
-    .badge-all { background: #e0f2fe; color: #0369a1; }
-    .badge-free { background: #dcfce7; color: #15803d; }
-    .badge-paid { background: var(--accent); color: #fff; }
-    .event-link-box {
-      margin-top: 12px;
-      padding: 12px 14px;
-      background: #f0fdf4;
-      border: 1.5px solid #bbf7d0;
-      border-radius: 10px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
-    .cal-export-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; padding-top: 12px; border-top: 1px solid #eef2f7; align-items: center; justify-content: space-between; }
-
-    .rail-title { font-size: 1.25rem; font-weight: 800; margin: 6px 0 14px; text-align: center; }
-    .course-list { display: flex; flex-direction: column; gap: 14px; }
-    .course { border-radius: 16px; padding: 18px 20px; box-shadow: 0 6px 0 rgba(0,0,0,.15); color: #fff; }
-    .course h3 { margin: 0; font-size: 1.2rem; font-weight: 800; }
-    .course-btn { width: 100%; padding: 10px; border-radius: 999px; border: none; background: var(--primary); color: #fff; font-weight: 800; cursor: pointer; font-size: 1rem; margin: 10px 0 0; transition: transform .15s; text-decoration: none; display: inline-block; text-align: center; }
-    .course-btn:hover { transform: translateY(-2px); }
-
-    .community { padding: 26px 28px; margin-top: 24px; }
-    .community h2 { font-size: 1.5rem; margin: 0 0 6px; }
-    .community-sub { color: var(--slate); font-weight: 700; margin: 0 0 16px; }
-    #post-input { width: 100%; padding: 12px 14px; border-radius: 10px; border: 2px solid var(--slate); font: inherit; font-size: 1rem; min-height: 80px; }
-    .post { background: #fff; border-radius: 12px; padding: 16px 18px; margin-top: 16px; border: 1px solid var(--lightBlue); }
-    .post-head { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
-    .post-name { font-weight: 800; }
-    .post-date { font-size: .8rem; color: var(--slate); font-weight: 700; }
-
-    /* Lesson Viewer & Module Accordion */
-    .lesson-wrap { padding: 26px 0 70px; max-width: 880px; margin-inline: auto; }
-    .lesson-banner {
-      position: sticky;
-      top: 72px;
-      z-index: 40;
-      background: linear-gradient(135deg, var(--primary) 0%, var(--accent) 100%);
-      color: #fff;
-      border-radius: 18px;
-      padding: 26px 30px;
-      margin: 20px 0 24px;
-      box-shadow: 0 8px 24px rgba(0,0,0,.12);
-    }
-    .lesson-banner::before {
-      content: '';
-      position: absolute;
-      top: -12px;
-      left: 0;
-      right: 0;
-      height: 12px;
-      background: var(--bg);
-      z-index: -1;
-    }
-    .lesson-banner-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 4px; }
-    .lesson-banner .lesson-kicker { font-size: .8rem; font-weight: 800; text-transform: uppercase; letter-spacing: .08em; opacity: .9; }
-    .lesson-banner h1 { margin: 0; font-size: clamp(1.4rem, 3vw, 2rem); font-weight: 800; }
-    .mod-card { background: #fff; border-radius: 16px; box-shadow: 0 6px 18px rgba(0,0,0,.07); margin-bottom: 16px; border-left: 5px solid var(--accent); overflow: hidden; }
-    .mod-head { padding: 18px 22px; display: flex; justify-content: space-between; align-items: center; gap: 14px; cursor: pointer; user-select: none; background: #fff; }
-    .mod-head:hover { background: #fafbfd; }
-    .mod-title { font-family: 'Poppins', sans-serif; font-weight: 800; font-size: 1.12rem; color: var(--primary); }
-    .mod-chevron { font-size: .95rem; color: var(--accent); font-weight: 900; transition: transform .2s ease; }
-    .mod-card.open .mod-chevron { transform: rotate(180deg); }
-    .mod-body { display: none; padding: 20px 24px 24px; border-top: 1px solid #eef2f7; background: #fcfdfe; }
-    .mod-card.open .mod-body { display: block; }
-
-    /* Workbook View */
-    .wb-toolbar {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
-      flex-wrap: wrap;
-      margin-bottom: 18px;
-    }
-    .wb-actions {
-      display: flex;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
-    .wb-lesson-card {
-      background: #fff;
-      border-radius: 16px;
-      box-shadow: 0 6px 18px rgba(0,0,0,.07);
-      margin-bottom: 20px;
-      border-left: 5px solid var(--accent);
-      overflow: hidden;
-    }
-    .wb-lesson-head {
-      padding: 16px 22px;
-      background: #f8fafc;
-      border-bottom: 1px solid #e2e8f0;
-      font-family: 'Poppins', sans-serif;
-      font-weight: 800;
-      font-size: 1.12rem;
-      color: var(--primary);
-    }
-    .wb-entry {
-      padding: 16px 22px;
-      border-bottom: 1px solid #eef2f7;
-    }
-    .wb-entry:last-child { border-bottom: none; }
-    .wb-mod-tag {
-      font-size: .76rem;
-      font-weight: 800;
-      text-transform: uppercase;
-      letter-spacing: .04em;
-      color: var(--accent);
-      margin-bottom: 4px;
-    }
-    .wb-q {
-      font-weight: 800;
-      color: var(--primary);
-      margin-bottom: 8px;
-      font-size: .98rem;
-    }
-    .wb-a {
-      color: #1e293b;
-      background: #f8fafc;
-      border: 1px solid #e2e8f0;
-      border-radius: 10px;
-      padding: 12px 14px;
-      white-space: pre-line;
-      line-height: 1.6;
-      font-size: .96rem;
-    }
-
-    /* Module Bottom Complete Bar + Collapse Caret */
-    .mod-footer {
-      display: none;
-      align-items: center;
-      justify-content: space-between;
-      padding: 14px 22px;
-      background: linear-gradient(135deg, var(--primary) 0%, var(--accent) 100%);
-      color: #fff;
-      gap: 12px;
-    }
-    .mod-card.open .mod-footer { display: flex; }
-    .mod-footer-spacer { width: 34px; flex-shrink: 0; }
-    .mod-complete-label {
-      display: inline-flex;
-      align-items: center;
-      gap: 10px;
-      font-weight: 800;
-      font-size: 1rem;
-      cursor: pointer;
-      user-select: none;
-      color: #fff;
-    }
-    .mod-complete-label input {
-      width: 22px;
-      height: 22px;
-      accent-color: var(--accent);
-      cursor: pointer;
-    }
-    .mod-collapse-btn {
-      width: 34px;
-      height: 34px;
-      border-radius: 999px;
-      border: 2px solid rgba(255,255,255,.7);
-      background: rgba(255,255,255,.18);
-      color: #fff;
-      font-size: .9rem;
-      font-weight: 900;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-      transition: background .15s, transform .15s;
-    }
-    .mod-collapse-btn:hover { background: rgba(255,255,255,.32); transform: translateY(-2px); }
-
-    /* Lesson Complete Card */
-    .lesson-complete-card {
-      background: #fff;
-      border-radius: 16px;
-      padding: 22px 26px;
-      box-shadow: 0 6px 18px rgba(0,0,0,.07);
-      margin-top: 20px;
-      border-left: 5px solid var(--accent);
-    }
-    .lesson-complete-row {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
-    .lesson-complete-row input {
-      width: 24px;
-      height: 24px;
-      accent-color: var(--accent);
-      cursor: pointer;
-    }
-    .lesson-complete-row input:disabled {
-      cursor: not-allowed;
-      opacity: 0.5;
-    }
-    .lesson-complete-row label {
-      font-family: 'Poppins', sans-serif;
-      font-weight: 800;
-      font-size: 1.1rem;
-      color: var(--primary);
-      cursor: pointer;
-      user-select: none;
-    }
-    .lesson-complete-hint {
-      margin: 8px 0 0 36px;
-      font-size: .92rem;
-      font-weight: 700;
-      color: var(--slate);
-    }
-
-    /* Content Blocks */
-    .cms-block { margin-bottom: 22px; }
-    .cms-block:last-child { margin-bottom: 0; }
-    .cms-head-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
-    .cms-title { font-size: 1.06rem; font-weight: 800; color: var(--primary); margin: 0; }
-    .paid-pill { background: var(--accent); color: #fff; font-size: .7rem; font-weight: 800; padding: 2px 9px; border-radius: 999px; letter-spacing: .04em; text-transform: uppercase; }
-    .locked-notice { background: #fff9e6; border: 1.5px solid var(--accent); color: var(--primary); border-radius: 10px; padding: 11px 14px; font-size: .9rem; font-weight: 700; margin-top: 8px; }
-    .cms-text { color: #2b3a4a; line-height: 1.65; white-space: pre-line; font-size: 1rem; }
-    .cms-list { margin: 6px 0 0; padding-left: 22px; color: #2b3a4a; line-height: 1.65; }
-    .cms-list li { margin-bottom: 6px; }
-    ul.cms-list { list-style-type: disc; }
-    ol.cms-list { list-style-type: decimal; }
-
-    /* Lesson Countdown Offer / Expiring Download Card */
-    .countdown-card {
-      background: #FFFDF5;
-      border: 2px solid var(--accent);
-      border-radius: 14px;
-      padding: 18px 20px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-    .countdown-top {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 10px;
-    }
-    .countdown-pill {
-      background: var(--primary);
-      color: #FFFFFF;
-      font-family: 'Poppins', sans-serif;
-      font-weight: 800;
-      font-size: 0.92rem;
-      padding: 5px 14px;
-      border-radius: 999px;
-      letter-spacing: 0.03em;
-    }
-    .countdown-pill.expired {
-      background: var(--slate);
-    }
-
-    /* Expandable Block */
-    .exp-box { border: 2px solid #e1e8f0; border-radius: 12px; background: #fff; overflow: hidden; }
-    .exp-head { padding: 13px 16px; display: flex; justify-content: space-between; align-items: center; gap: 10px; cursor: pointer; font-weight: 800; color: var(--primary); background: #f8fafc; }
-    .exp-head:hover { background: #f1f5f9; }
-    .exp-box.locked .exp-head { cursor: not-allowed; opacity: 0.85; background: #f8fafc; }
-    .exp-box.locked .exp-head:hover { background: #f8fafc; }
-    .exp-arrow { color: var(--accent); font-size: .85rem; transition: transform .2s; }
-    .exp-box.open .exp-arrow { transform: rotate(180deg); }
-    .exp-body { display: none; padding: 16px 18px; border-top: 1px solid #e1e8f0; }
-    .exp-box.open .exp-body { display: block; }
-    .nested-toggle { background: none; border: none; color: var(--accent); font-weight: 800; font-size: .9rem; cursor: pointer; padding: 6px 0; margin-top: 10px; display: inline-flex; align-items: center; gap: 5px; }
-    .nested-toggle:hover { text-decoration: underline; }
-    .nested-body { display: none; background: #f8fafc; border-left: 3px solid var(--accent); padding: 10px 14px; margin-top: 6px; border-radius: 6px; color: #334155; font-size: .95rem; line-height: 1.6; white-space: pre-line; }
-    .nested-body.open { display: block; }
-
-    /* Image Block */
-    .cms-img-wrap { margin-top: 10px; }
-    .cms-img { max-width: 100%; border-radius: 12px; box-shadow: 0 4px 14px rgba(0,0,0,.08); display: block; }
-    .cms-caption { font-style: italic; color: var(--slate); font-size: .88rem; margin-top: 8px; }
-
-    /* Prompt Copy Box & Built-In AI Coach */
-    .prompt-copy-text {
-      font-weight: 700;
-      color: #1E293B;
-      font-size: 1rem;
-      line-height: 1.55;
-      white-space: pre-line;
-    }
-    .prompt-copy-bar {
-      display: flex;
-      align-items: center;
-      justify-content: flex-end;
-      gap: 8px;
-      flex-wrap: wrap;
-      margin-top: 10px;
-    }
-    .copy-icon-btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      background: #FFFFFF;
-      border: 1.5px solid var(--primary);
-      color: var(--primary);
-      border-radius: 8px;
-      padding: 6px 13px;
-      font-size: .85rem;
-      font-weight: 800;
-      cursor: pointer;
-      transition: background .15s, color .15s, transform .15s;
-    }
-    .copy-icon-btn:hover {
-      background: var(--primary);
-      color: #FFFFFF;
-      transform: translateY(-1px);
-    }
-    .copy-icon-btn.copied {
-      background: var(--green);
-      border-color: var(--green);
-      color: #FFFFFF;
-    }
-    .ai-coach-box {
-      background: #FDFBF5;
-      border: 2px solid var(--accent);
-      border-radius: 12px;
-      padding: 14px 16px;
-      margin: 14px 0;
-    }
-    .ai-coach-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
-    .ai-coach-label {
-      font-family: 'Poppins', sans-serif;
-      font-weight: 800;
-      font-size: .95rem;
-      color: var(--primary);
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-    .ai-runs-pill {
-      background: var(--lightBlue);
-      color: var(--primary);
-      font-size: .74rem;
-      font-weight: 800;
-      padding: 3px 10px;
-      border-radius: 999px;
-      text-transform: uppercase;
-      letter-spacing: .04em;
-    }
-    .ai-chat-thread {
-      margin-top: 12px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      max-height: 380px;
-      overflow-y: auto;
-      padding-right: 4px;
-    }
-    .ai-msg {
-      border-radius: 10px;
-      padding: 11px 14px;
-      font-size: .96rem;
-      line-height: 1.58;
-      white-space: pre-line;
-    }
-    .ai-msg.user {
-      background: #EEF2F7;
-      color: var(--primary);
-      font-weight: 700;
-      align-self: flex-end;
-      max-width: 92%;
-    }
-    .ai-msg.assistant {
-      background: #FFFFFF;
-      border: 1.5px solid #E2E8F0;
-      color: #1E293B;
-      align-self: stretch;
-    }
-    .ai-msg-actions {
-      margin-top: 8px;
-      padding-top: 8px;
-      border-top: 1px dashed #E2E8F0;
-      display: flex;
-      justify-content: flex-end;
-    }
-    .ai-followup-row {
-      margin-top: 10px;
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-    .ai-followup-input {
-      flex: 1;
-      min-width: 220px;
-      padding: 9px 12px;
-      border-radius: 9px;
-      border: 1.5px solid #CBD5E1;
-      font: inherit;
-      font-size: .95rem;
-      background: #FFFFFF;
-    }
-    .ai-followup-input:focus {
-      outline: none;
-      border-color: var(--accent);
-    }
-    .answer-box-label {
-      font-size: .84rem;
-      font-weight: 800;
-      text-transform: uppercase;
-      letter-spacing: .04em;
-      color: var(--slate);
-      margin-bottom: 6px;
-    }
-
-    /* Interactive Answer & Poll Boxes */
-    .interactive-card { background: #fff; border: 2px solid #dfe6ee; border-radius: 12px; padding: 16px 18px; }
-    .prompt-label { font-weight: 700; color: #334155; margin-bottom: 8px; font-size: .96rem; }
-    .answer-input { width: 100%; min-height: 92px; padding: 11px 13px; border-radius: 10px; border: 2px solid #cfd8e3; font: inherit; font-size: .96rem; resize: vertical; }
-    .answer-input:focus { outline: none; border-color: var(--accent); }
-    .poll-opts { display: flex; flex-direction: column; gap: 8px; margin: 10px 0 4px; }
-    .poll-opt { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border: 1.5px solid #e2e8f0; border-radius: 9px; cursor: pointer; font-weight: 600; color: var(--primary); }
-    .poll-opt:hover { background: #f8fafc; border-color: var(--accent); }
-    .poll-opt input { width: 17px; height: 17px; accent-color: var(--accent); cursor: pointer; }
-    .action-row { display: flex; align-items: center; gap: 12px; margin-top: 12px; }
-    .action-status { font-size: .88rem; font-weight: 800; }
-
-    /* Dynamic Theme Auth Card */
-    .auth-wrap { min-height: 80vh; display: grid; place-items: center; padding: 50px 0; }
-    .auth-card { width: min(440px, 94%); overflow: hidden; border-radius: 18px; background: #fff; box-shadow: 0 8px 24px rgba(0,0,0,.12); }
-    .auth-band { background: linear-gradient(135deg, var(--primary) 0%, var(--accent) 100%); padding: 18px 26px; font-weight: 800; font-size: 1.25rem; color: #fff; font-family: 'Poppins', sans-serif; }
-    .auth-body { padding: 24px 26px; }
-    .auth-body input { width: 100%; padding: 12px 14px; border-radius: 10px; border: 2px solid var(--slate); font: inherit; margin: 6px 0 14px; font-size: 1rem; outline: none; }
-    .auth-body input:focus { border-color: var(--accent); }
-    .auth-body .btn { width: 100%; padding: 12px; font-size: 1rem; }
-    .auth-link { color: var(--accent); font-weight: 800; text-decoration: none; }
-    .auth-link:hover { text-decoration: underline; }
-    .form-error { color: var(--red); font-weight: 800; font-size: 0.95rem; margin-top: 8px; text-align: center; }
-
-    .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.6); z-index: 100; display: grid; place-items: center; padding: 20px; overflow-y: auto; }
-    .modal-box { background: #fff; border-radius: 18px; padding: 26px 28px; max-width: 520px; width: 100%; box-shadow: 0 12px 40px rgba(0,0,0,.25); }
-    .modal-box h3 { margin: 0 0 14px; font-size: 1.35rem; font-weight: 800; }
-    .modal-box input, .modal-box select, .modal-box textarea {
-      width: 100%;
-      padding: 10px 12px;
-      border-radius: 8px;
-      border: 2px solid #cbd5e1;
-      margin-bottom: 10px;
-      font: inherit;
-      font-size: .95rem;
-    }
-    .modal-box label { display: block; font-size: .82rem; font-weight: 800; color: var(--primary); margin-bottom: 3px; }
-    .modal-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-
-    @media(max-width: 900px) {
-      .layout, .hero { grid-template-columns: 1fr; }
-      .cal-cell { min-height: 62px; padding: 4px; }
-    }
-
-    @media print {
-      .site-head, footer, .wb-toolbar, .no-print { display: none !important; }
-      body { background: #fff !important; color: #000 !important; }
-      .lesson-wrap { max-width: 100% !important; padding: 0 !important; }
-      .lesson-banner { position: static !important; box-shadow: none !important; color: #000 !important; background: #f1f5f9 !important; border: 1px solid #cbd5e1 !important; }
-      .lesson-banner::before { display: none !important; }
-      .wb-lesson-card { box-shadow: none !important; border: 1px solid #cbd5e1 !important; page-break-inside: avoid; }
-    }
-  </style>
-</head>
-<body>
-
-<header class="site-head">
-  <div class="head-in wrap">
-    <a class="brand" href="#" onclick="showHome(); return false;">
-      <img id="site-logo" class="brand-logo hidden" src="" alt="Logo">
-      <span id="site-name"></span>
-    </a>
-    <div class="head-actions" id="head-actions"></div>
-  </div>
-</header>
-
-<div id="view-home">
-  <div class="wrap layout">
-    <div>
-      <section class="hero card">
-        <div class="hero-copy">
-          <p class="hero-tagline hidden" id="hero-tagline"></p>
-          <h1 id="hero-title"></h1>
-          <ul class="hero-bullets" id="hero-bullets"></ul>
-        </div>
-        <div class="hero-media"></div>
-      </section>
-
-      <!-- Collapsible Skool-Style Event Calendar -->
-      <section class="cal-section card" id="cal-section">
-        <div class="cal-banner" onclick="toggleCalendarBanner()">
-          <div class="cal-banner-left">
-            <span class="cal-banner-title">&#128197; Live Events &amp; Calendar</span>
-            <span class="cal-next-pill" id="cal-next-summary">Loading events...</span>
-          </div>
-          <span class="cal-chevron">&#9660;</span>
-        </div>
-
-        <div class="cal-body">
-          <div class="cal-toolbar">
-            <div class="cal-nav">
-              <button type="button" class="btn ghost small" onclick="calGoToday()">Today</button>
-              <button type="button" class="cal-icon-btn" onclick="calChangeMonth(-1)" title="Previous Month">&#8249;</button>
-              <div class="cal-month-label" id="cal-month-label">November 2026</div>
-              <button type="button" class="cal-icon-btn" onclick="calChangeMonth(1)" title="Next Month">&#8250;</button>
-            </div>
-            <div style="display:flex; align-items:center; gap:8px;">
-              <button type="button" class="btn ghost small" id="cal-view-toggle" onclick="toggleCalendarViewMode()">List View</button>
-              <button type="button" class="cal-add-btn hidden" id="cal-admin-add-btn" onclick="openEventModal(null)" title="Add Event">+</button>
-            </div>
-          </div>
-
-          <div id="cal-grid-container" class="cal-grid-wrap">
-            <div class="cal-weekdays">
-              <div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div><div>Sun</div>
-            </div>
-            <div class="cal-days" id="cal-days-grid"></div>
-          </div>
-
-          <div id="cal-list-container" class="hidden"></div>
-
-          <!-- Expanded Selected Event Details -->
-          <div id="cal-event-detail" class="hidden"></div>
-        </div>
-      </section>
-
-      <!-- Collapsible Associated Courses Bar (Hidden when coach has only 1 course) -->
-      <section class="cal-section card hidden" id="other-courses-section">
-        <div class="cal-banner" onclick="toggleOtherCoursesBanner()">
-          <div class="cal-banner-left">
-            <span class="cal-banner-title">&#128218; Associated Courses</span>
-            <span class="cal-next-pill" id="other-courses-summary"></span>
-          </div>
-          <span class="cal-chevron">&#9660;</span>
-        </div>
-        <div class="cal-body">
-          <div class="other-courses-list" id="other-courses-list"></div>
-        </div>
-      </section>
-
-      <section class="community card">
-        <h2>Community Discussion</h2>
-        <p class="community-sub">Ask questions, share wins, and connect with fellow classmates.</p>
-        <div id="community-composer">
-          <textarea id="post-input" placeholder="Share a thought, question, or win..."></textarea>
-          <button class="btn cta small" style="margin-top: 8px;" onclick="submitPost()">Post</button>
-        </div>
-        <div id="posts-host"></div>
-      </section>
-    </div>
-
-    <aside class="rail">
-      <h2 class="rail-title">Lessons</h2>
-      <div class="course-list" id="course-list-home"></div>
-    </aside>
-  </div>
-</div>
-
-<!-- Interactive Lesson Viewer & Module Accordion -->
-<div id="view-lesson" class="hidden">
-  <div class="wrap lesson-wrap">
-    <button type="button" class="btn ghost small" onclick="showHome()" style="position: relative; z-index: 45;">&larr; Back to Home</button>
-    <div class="lesson-banner">
-      <div class="lesson-banner-top">
-        <div class="lesson-kicker" id="lesson-view-kicker">Lesson</div>
-        <div class="lesson-kicker" id="lesson-view-score">COMPLETE 0/0</div>
-      </div>
-      <h1 id="lesson-view-title">Loading Lesson...</h1>
-    </div>
-    <div id="lesson-modules-host"></div>
-  </div>
-</div>
-
-<!-- Paid Member Private Workbook View -->
-<div id="view-workbook" class="hidden">
-  <div class="wrap lesson-wrap">
-    <div class="wb-toolbar">
-      <button type="button" class="btn ghost small" onclick="showHome()">&larr; Back to Home</button>
-      <div class="wb-actions">
-        <button type="button" class="btn ghost small" onclick="downloadWorkbookCsv()">&#128229; Download CSV</button>
-        <button type="button" class="btn cta small" onclick="window.print()">&#128424; Print / Save PDF</button>
-      </div>
-    </div>
-    <div class="lesson-banner" style="position: static; margin-top: 0;">
-      <div class="lesson-banner-top">
-        <div class="lesson-kicker" id="wb-kicker">Personal Workbook</div>
-        <div class="lesson-kicker" id="wb-count">0 SAVED ANSWERS</div>
-      </div>
-      <h1 id="wb-title">My Workbook</h1>
-    </div>
-    <div id="workbook-host"></div>
-  </div>
-</div>
-
-<!-- Sign Up View -->
-<div id="view-auth-signup" class="hidden">
-  <div class="auth-wrap">
-    <div class="auth-card">
-      <div class="auth-band" id="signup-band">Join Platform</div>
-      <div class="auth-body">
-        <input type="text" id="signup-name" placeholder="Full Name" required>
-        <input type="email" id="signup-email" placeholder="Email" required>
-        <input type="password" id="signup-password" placeholder="Password (8+ chars)" required>
-        <button class="btn cta" onclick="signup()">Create Account</button>
-        <p style="margin: 14px 0 0; text-align: center; font-size: .95rem; color: var(--primary);">
-          Already have an account? <a href="#" class="auth-link" onclick="showAuth('login'); return false;">Log in</a>
-        </p>
-        <p class="form-error" id="signup-error"></p>
-      </div>
-    </div>
-  </div>
-</div>
-
-<!-- Sign In View -->
-<div id="view-auth-login" class="hidden">
-  <div class="auth-wrap">
-    <div class="auth-card">
-      <div class="auth-band">Welcome Back</div>
-      <div class="auth-body">
-        <input type="email" id="login-email" placeholder="Email" required>
-        <input type="password" id="login-password" placeholder="Password" required>
-        <button class="btn cta" onclick="login()">Log In</button>
-        <p style="margin: 14px 0 0; text-align: center; font-size: .95rem; color: var(--primary);">
-          New here? <a href="#" class="auth-link" onclick="showAuth('signup'); return false;">Create an account</a> &middot; <a href="#" class="auth-link" onclick="showAuth('forgot'); return false;">Forgot your password?</a>
-        </p>
-        <p class="form-error" id="login-error"></p>
-      </div>
-    </div>
-  </div>
-</div>
-
-<!-- Forgot Password View -->
-<div id="view-auth-forgot" class="hidden">
-  <div class="auth-wrap">
-    <div class="auth-card">
-      <div class="auth-band">Reset Password</div>
-      <div class="auth-body">
-        <p style="color: var(--slate); font-weight: 600; margin-bottom: 12px;">Enter your email to receive a password reset link.</p>
-        <input type="email" id="forgot-email" placeholder="Email" required>
-        <button class="btn cta" onclick="requestReset()">Send Link</button>
-        <p style="margin: 14px 0 0; text-align: center; font-size: .95rem; color: var(--primary);">
-          Remembered it? <a href="#" class="auth-link" onclick="showAuth('login'); return false;">Back to Log in</a>
-        </p>
-        <p class="form-error" id="forgot-error" style="color: var(--primary);"></p>
-      </div>
-    </div>
-  </div>
-</div>
-
-<!-- Free User Locked Workbook Teaser Modal -->
-<div id="workbook-locked-modal" class="modal-overlay hidden" onclick="if(event.target===this)this.classList.add('hidden')">
-  <div class="modal-box" style="text-align: left; border-top: 6px solid var(--accent);">
-    <h3 style="color: var(--primary); margin-bottom: 10px;">&#128274; My Workbook (Paid Feature)</h3>
-    <p style="color: #334155; font-size: .98rem; line-height: 1.6; margin-bottom: 12px;">
-      Upgrade to a Paid Membership to unlock your private, all-in-one course workbook.
-    </p>
-    <ul class="cms-list" style="margin-bottom: 16px;">
-      <li><strong>All answers in one place:</strong> See every saved answer sorted by Lesson and Module.</li>
-      <li><strong>One-click PDF Print:</strong> Save a clean, formatted PDF copy for your records.</li>
-      <li><strong>Spreadsheet Export:</strong> Download your workbook as a CSV for Google Sheets or Excel.</li>
-    </ul>
-    <div style="display:flex; gap:10px; justify-content:flex-end; margin-top:16px;">
-      <button type="button" class="btn cta small" onclick="document.getElementById('workbook-locked-modal').classList.add('hidden')">Got It</button>
-    </div>
-  </div>
-</div>
-
-<!-- Admin Add / Edit Event Modal -->
-<div id="event-modal" class="modal-overlay hidden" onclick="if(event.target===this)this.classList.add('hidden')">
-  <div class="modal-box" style="text-align: left;">
-    <h3 id="event-modal-title" style="color: var(--primary);">Add Event</h3>
-    <input type="hidden" id="ev-id">
-
-    <label>Event Title</label>
-    <input type="text" id="ev-title" maxlength="60" placeholder="e.g. Live Q&A & Co-Working Session">
-
-    <div class="modal-grid-2">
-      <div>
-        <label>Date</label>
-        <input type="date" id="ev-date">
-      </div>
-      <div>
-        <label>Start Time</label>
-        <input type="time" id="ev-time" value="16:00">
-      </div>
-    </div>
-
-    <div class="modal-grid-2">
-      <div>
-        <label>Duration</label>
-        <select id="ev-duration">
-          <option value="30">30 minutes</option>
-          <option value="45">45 minutes</option>
-          <option value="60" selected>1 hour</option>
-          <option value="90">1.5 hours</option>
-          <option value="120">2 hours</option>
-        </select>
-      </div>
-      <div>
-        <label>Recurring</label>
-        <select id="ev-recurring">
-          <option value="none">One-time event</option>
-          <option value="weekly">Weekly (same day)</option>
-          <option value="monthly">Monthly</option>
-        </select>
-      </div>
-    </div>
-
-    <div class="modal-grid-2">
-      <div>
-        <label>Location Type</label>
-        <select id="ev-loc-type">
-          <option value="Zoom">Zoom</option>
-          <option value="Google Meet">Google Meet</option>
-          <option value="Address">In-Person Address</option>
-          <option value="Link">Custom Link</option>
-        </select>
-      </div>
-      <div>
-        <label>Who Can Enroll</label>
-        <select id="ev-access">
-          <option value="all">All (Public &amp; Members)</option>
-          <option value="free">Free &amp; Paid Members</option>
-          <option value="paid">Paid Members Only</option>
-        </select>
-      </div>
-    </div>
-
-    <label>Meeting Link or Physical Address (Revealed After Enrollment)</label>
-    <input type="text" id="ev-loc-url" placeholder="https://zoom.us/j/... or venue address">
-
-    <label>Cover Image URL (Optional — Google Drive or direct image URL)</label>
-    <input type="text" id="ev-cover" placeholder="https://drive.google.com/file/d/...">
-
-    <label>Event Description</label>
-    <textarea id="ev-desc" rows="3" placeholder="What will members learn or experience in this session?"></textarea>
-
-    <p id="ev-modal-err" class="form-error"></p>
-    <div style="display:flex; gap:10px; justify-content:flex-end; margin-top:12px;">
-      <button type="button" class="btn ghost small" onclick="document.getElementById('event-modal').classList.add('hidden')">Cancel</button>
-      <button type="button" class="btn cta small" id="ev-save-btn" onclick="saveEvent()">Save Event</button>
-    </div>
-  </div>
-</div>
-
-<!-- One-Time Welcome & Account Tip Modal -->
-<div id="welcome-account-modal" class="modal-overlay hidden" onclick="if(event.target===this)this.classList.add('hidden')">
-  <div class="modal-box" style="text-align: left; border-top: 6px solid var(--accent);">
-    <h3 id="welcome-modal-title" style="color: var(--primary); margin-bottom: 10px;">Welcome!</h3>
-    <p style="color: #334155; font-size: .98rem; line-height: 1.6; margin-bottom: 16px;">
-      Quick tip: You can update your <strong>display name</strong> or <strong>change your password</strong> anytime by clicking your name pill in the top-right corner of the page.
-    </p>
-    <div style="display:flex; gap:10px; justify-content:flex-end; flex-wrap:wrap; margin-top:18px;">
-      <button type="button" class="btn ghost small" onclick="document.getElementById('welcome-account-modal').classList.add('hidden')">Got It</button>
-      <button type="button" class="btn cta small" onclick="openChangePasswordFromWelcome()">Change Name / Password Now</button>
-    </div>
-  </div>
-</div>
-
-<!-- Change Name or Password Modal -->
-<div id="change-password-modal" class="modal-overlay hidden" onclick="if(event.target===this)this.classList.add('hidden')">
-  <div class="modal-box" style="text-align: left;">
-    <h3 style="color: var(--primary);">Change Name or Password</h3>
-    <input type="password" id="cp-current" placeholder="Current Password">
-    <input type="text" id="cp-name" placeholder="New display name (leave blank to keep current)">
-    <input type="password" id="cp-new" placeholder="New Password (8+ characters)">
-    <input type="password" id="cp-new-confirm" placeholder="Confirm New Password">
-    <p id="cp-error" class="form-error"></p>
-    <div style="display:flex; gap:10px; justify-content:center; margin-top:16px;">
-      <button class="btn ghost small" onclick="document.getElementById('change-password-modal').classList.add('hidden')">Cancel</button>
-      <button class="btn cta small" onclick="changePassword()">Update</button>
-    </div>
-  </div>
-</div>
-
-<footer style="background: var(--primary); color: #fff; padding: 30px 0; margin-top: 60px; text-align: center; font-size: .9rem;">
-  <div class="wrap"><p id="footer-text">&copy; 2026 Platform. All rights reserved.</p></div>
-</footer>
-
-<script>
-let CMS_LESSONS_URL = '';
-let CMS_ITEMS = [];
-let LESSONS = [];
-let CURRENT_LESSON = null;
-let CURRENT_BLOCK_ITEMS = {};
-let SAVED_ANSWERS_MAP = {};
-let WORKBOOK_ENTRIES = [];
-let USER_CREATED_AT_MS = 0;
-let LESSON_COUNTDOWN_INTERVAL = null;
-
-// Calendar State
-let ALL_EVENTS = [];
-let CAL_YEAR = new Date().getFullYear();
-let CAL_MONTH = new Date().getMonth();
-let CAL_VIEW_MODE = 'month';
-let SELECTED_EVENT_ID = null;
-
-function formatDriveUrl(url) {
-  const raw = String(url || '').trim();
-  if (!raw) return '';
-  const match = raw.match(/\/d\/([a-zA-Z0-9_-]+)/) || raw.match(/[?&]id=([a-zA-Z0-9_-]+)/);
-  if (match && match[1]) {
-    return 'https://drive.google.com/thumbnail?id=' + match[1] + '&sz=w1200';
-  }
-  return raw;
-}
-
-function setFavicon(rawUrl) {
-  const resolved = formatDriveUrl(rawUrl);
-  if (!resolved) return;
-
-  document.querySelectorAll('link[rel*="icon"]').forEach(el => el.remove());
-
-  const link = document.createElement('link');
-  link.id = 'tab-favicon';
-  link.rel = 'icon';
-  link.type = 'image/png';
-  link.href = resolved;
-  document.head.appendChild(link);
-
-  const shortcut = document.createElement('link');
-  shortcut.rel = 'shortcut icon';
-  shortcut.href = resolved;
-  document.head.appendChild(shortcut);
-}
-
-function isUserAdmin() {
-  return localStorage.getItem('is_admin') === '1' || localStorage.getItem('member_number') === '1';
-}
-
-function userHasPaidAccess() {
-  return localStorage.getItem('is_paid') === '1' || isUserAdmin();
-}
-
-function maybeShowWelcomeModal(email, name) {
-  const key = 'welcome_seen_' + String(email || '').trim().toLowerCase();
-  if (!email || localStorage.getItem(key) === '1') return;
-  localStorage.setItem(key, '1');
-  const titleEl = document.getElementById('welcome-modal-title');
-  if (titleEl) {
-    titleEl.textContent = name ? `Welcome, ${name}!` : 'Welcome!';
-  }
-  const modal = document.getElementById('welcome-account-modal');
-  if (modal) modal.classList.remove('hidden');
-}
-
-function openChangePasswordFromWelcome() {
-  document.getElementById('welcome-account-modal').classList.add('hidden');
-  document.getElementById('change-password-modal').classList.remove('hidden');
-}
-
-function toggleOtherCoursesBanner() {
-  document.getElementById('other-courses-section').classList.toggle('open');
-}
-
-function renderOtherCourses(s) {
-  const section = document.getElementById('other-courses-section');
-  const list = document.getElementById('other-courses-list');
-  const summary = document.getElementById('other-courses-summary');
-  if (!section || !list || !s) return;
-
-  const courses = [
-    { name: (s.other_course_1_name || '').trim(), url: (s.other_course_1_url || '').trim() },
-    { name: (s.other_course_2_name || '').trim(), url: (s.other_course_2_url || '').trim() },
-    { name: (s.other_course_3_name || '').trim(), url: (s.other_course_3_url || '').trim() }
-  ].filter(c => c.name && c.url);
-
-  if (courses.length === 0) {
-    section.classList.add('hidden');
-    list.innerHTML = '';
-    return;
-  }
-
-  if (summary) {
-    summary.textContent = `${courses.length} ${courses.length === 1 ? 'course' : 'courses'} available`;
-  }
-
-  list.innerHTML = courses.map(c => {
-    const href = /^https?:\/\//i.test(c.url) ? c.url : ('https://' + c.url);
-    return `<a class="other-course-link" href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer"><span>${escapeHtml(c.name)}</span><span>&#8599;</span></a>`;
-  }).join('');
-  section.classList.remove('hidden');
-}
+// ============================================================================
+// MULTI-TENANT SAAS CLOUDFLARE WORKER (worker.js)
+// Routes requests by hostname via Master Tenants Sheet & binds D1 dynamically
+// Auto-initializes all 14 D1 tables (including per-domain site_access & ai_threads)
+// Includes POST /api/auto-enroll (supports per-tenant slot secrets)
+// Includes GET /api/me (returns real D1 created_at & per-domain is_paid)
+// Includes GET /api/ai-threads & POST /api/ai-coach (Persistent D1 threads,
+//   Free = 3 turns locked, Paid = 6 turns + 24h reset, Early Summarize)
+// Supports 2 Offer Funnel Slots, Assets Folder URL, and 3 Other Course Links
+// Member #1 = Owner/Admin (Paid), #2 = DrWarren Admin (Paid), #101+ = Members
+// ============================================================================
+
+const MASTER_CSV_URL =
+  'https://docs.google.com/spreadsheets/d/e/2PACX-1vTgotv2zBG-2uYmMPtCyXUP1z6TtgJ1Cg6WxocccVq29lbixrkiGvpkVawVtxz-_-I-OZHIJNHN58el/pub?gid=0&single=true&output=csv';
+
+const AUTO_ENROLL_SECRET = 'legacycp-studio-enroll-2026';
+const TWENTY_FOUR_HOURS_MS = 24 * 60 * 60 * 1000;
+
+let tenantCache = { data: null, expiresAt: 0 };
 
 function parseCSV(text) {
   const rows = [];
   let row = [];
   let token = '';
   let insideQuotes = false;
+
   for (let i = 0; i < text.length; i++) {
     const c = text[i];
     const next = text[i + 1];
+
     if (c === '"') {
-      if (insideQuotes && next === '"') { token += '"'; i++; }
-      else { insideQuotes = !insideQuotes; }
+      if (insideQuotes && next === '"') {
+        token += '"';
+        i++;
+      } else {
+        insideQuotes = !insideQuotes;
+      }
     } else if (c === ',' && !insideQuotes) {
-      row.push(token); token = '';
+      row.push(token);
+      token = '';
     } else if ((c === '\r' || c === '\n') && !insideQuotes) {
       if (c === '\r' && next === '\n') i++;
-      row.push(token); token = '';
-      if (row.length > 0 && row.some(cell => cell.trim())) rows.push(row);
+      row.push(token);
+      token = '';
+      if (row.length > 0 && row.some((cell) => cell.trim() !== '')) {
+        rows.push(row);
+      }
       row = [];
     } else {
       token += c;
     }
   }
-  if (token || row.length > 0) {
+  if (token !== '' || row.length > 0) {
     row.push(token);
-    if (row.some(cell => cell.trim())) rows.push(row);
+    if (row.some((cell) => cell.trim() !== '')) {
+      rows.push(row);
+    }
   }
   return rows;
 }
 
-async function applySettings() {
-  try {
-    const res = await fetch('/api/config');
-    if (!res.ok) return;
-    const cfg = await res.json();
-    CMS_LESSONS_URL = cfg.cms_csv_url || '';
-    const s = cfg.settings || {};
-
-    const siteName   = s.site_name || 'Platform';
-    const tagline    = s.tagline || '';
-    const logoUrl    = s.logo_url || '';
-    const favUrl     = s.favicon_url || '';
-    const heroTitle  = s.hero_title || 'Your Legacy, Scaled by Design.';
-    const heroPoints = s.hero_points || '';
-    const primary    = s.primary_color || '#0B2545';
-    const accent     = s.accent_color || '#D4AF37';
-    const bg         = s.bg_color || '#F8F9FA';
-
-    document.getElementById('site-name').innerText = siteName;
-    document.getElementById('tab-title').innerText = siteName;
-    document.getElementById('footer-text').innerHTML = `&copy; 2026 ${escapeHtml(siteName)}. All rights reserved.`;
-    document.getElementById('signup-band').innerText = 'Join ' + siteName;
-
-    const tagEl = document.getElementById('hero-tagline');
-    if (tagline) {
-      tagEl.innerText = tagline;
-      tagEl.classList.remove('hidden');
-    }
-
-    if (logoUrl) {
-      const logoEl = document.getElementById('site-logo');
-      logoEl.src = formatDriveUrl(logoUrl);
-      logoEl.classList.remove('hidden');
-    }
-    const iconSource = (favUrl || logoUrl || '').trim();
-    if (iconSource) {
-      setFavicon(iconSource);
-    }
-    document.getElementById('hero-title').innerText = heroTitle;
-
-    const bulletEl = document.getElementById('hero-bullets');
-    if (heroPoints) {
-      const bullets = heroPoints.split(/[\r\n|]+/).map(p => p.trim()).filter(Boolean);
-      bulletEl.innerHTML = bullets.map(b => `<li>${escapeHtml(b)}</li>`).join('');
-    }
-
-    renderOtherCourses(s);
-
-    const r = document.documentElement;
-    r.style.setProperty('--primary', primary);
-    r.style.setProperty('--accent', accent);
-    r.style.setProperty('--bg', bg);
-  } catch (err) {
-    console.error('Failed to load settings:', err);
-  } finally {
-    document.body.classList.add('ready');
-  }
+function extractSheetId(urlOrId) {
+  const raw = String(urlOrId || '').trim();
+  const match = raw.match(/\/d\/([a-zA-Z0-9_-]+)/);
+  return match ? match[1] : raw;
 }
 
-function hideViews() {
-  if (LESSON_COUNTDOWN_INTERVAL) {
-    clearInterval(LESSON_COUNTDOWN_INTERVAL);
-    LESSON_COUNTDOWN_INTERVAL = null;
+async function getNextMemberNumber(db) {
+  const countRow = await db.prepare('SELECT COUNT(*) as cnt FROM users').first();
+  if ((countRow?.cnt || 0) === 0) return '1';
+
+  const maxRow = await db
+    .prepare('SELECT MAX(CAST(member_number AS INTEGER)) as max_num FROM users')
+    .first();
+  const currentMax = Number(maxRow?.max_num || 0);
+  return String(Math.max(101, currentMax + 1));
+}
+
+async function getEffectiveIsPaid(db, user, domain) {
+  if (!user) return 0;
+  const isAdminFlag = Number(user.is_admin) === 1 || String(user.member_number) === '1';
+  if (isAdminFlag) return 1;
+
+  const cleanDomain = String(domain || '').trim().toLowerCase();
+  const accessRows = await db
+    .prepare('SELECT domain, is_paid FROM site_access WHERE user_id = ?')
+    .bind(user.id)
+    .all();
+  const rows = accessRows.results || [];
+  const match = rows.find((r) => String(r.domain || '').trim().toLowerCase() === cleanDomain);
+
+  if (match) {
+    return Number(match.is_paid) === 1 ? 1 : 0;
   }
-  ['view-home', 'view-lesson', 'view-workbook', 'view-auth-signup', 'view-auth-login', 'view-auth-forgot'].forEach(id => {
-    const el = document.getElementById(id);
-    if (el) el.classList.add('hidden');
+
+  // Legacy migration: preserve existing paid status on the member's original site
+  if (rows.length === 0 && Number(user.is_paid) === 1) {
+    await db
+      .prepare(
+        `INSERT INTO site_access (user_id, domain, is_paid, updated_at)
+         VALUES (?, ?, 1, datetime('now'))
+         ON CONFLICT(user_id, domain) DO NOTHING`
+      )
+      .bind(user.id, cleanDomain)
+      .run();
+    return 1;
+  }
+
+  return 0;
+}
+
+async function getTenantConfig(hostname, env) {
+  const now = Date.now();
+  if (!tenantCache.data || now > tenantCache.expiresAt) {
+    try {
+      const res = await fetch(MASTER_CSV_URL, { cf: { cacheTtl: 30 } });
+      if (!res.ok) throw new Error('Failed to fetch Master Tenants Sheet (' + res.status + ')');
+      const csvText = await res.text();
+      const rows = parseCSV(csvText);
+
+      const tenants = {};
+      for (let i = 1; i < rows.length; i++) {
+        const r = rows[i];
+        if (!r || r.length < 2) continue;
+        const domain = (r[0] || '').trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/.*$/, '');
+        if (!domain) continue;
+
+        tenants[domain] = {
+          domain,
+          db_binding: (r[1] || 'DB').trim(),
+          apps_script_url: (env.AMS_WEBHOOK_URL || '').trim(),
+          ams_sheet_url: (r[2] || '').trim(),
+          cms_sheet_url: (r[4] || '').trim(),
+          cms_csv_url: (r[5] || '').trim(),
+          settings: {
+            assets_folder_url: (r[4] || '').trim(),
+            site_name: (r[6] || '').trim(),
+            tagline: (r[7] || '').trim(),
+            hero_title: (r[8] || '').trim(),
+            hero_points: (r[9] || '').trim(),
+            logo_url: (r[10] || '').trim(),
+            favicon_url: (r[11] || '').trim(),
+            primary_color: (r[12] || '').trim(),
+            accent_color: (r[13] || '').trim(),
+            bg_color: (r[14] || '').trim(),
+            support_email: (r[15] || '').trim(),
+            email_signing_name: (r[16] || '').trim(),
+          },
+        };
+      }
+      if (Object.keys(tenants).length > 0) {
+        tenantCache = { data: tenants, expiresAt: now + 60 * 1000 };
+      }
+    } catch (err) {
+      if (!tenantCache.data) throw err;
+    }
+  }
+
+  const cleanHost = hostname.toLowerCase().replace(/^www\./, '');
+  if (tenantCache.data[cleanHost]) return tenantCache.data[cleanHost];
+
+  if (cleanHost.startsWith('aethera.') && env.aethera) {
+    const matchKey = Object.keys(tenantCache.data).find((k) => k.includes('aethera'));
+    if (matchKey) return tenantCache.data[matchKey];
+  }
+
+  const firstKey = Object.keys(tenantCache.data)[0];
+  return tenantCache.data[firstKey] || null;
+}
+
+function jsonResponse(obj, status = 200) {
+  return new Response(JSON.stringify(obj), {
+    status,
+    headers: {
+      'Content-Type': 'application/json',
+      'Access-Control-Allow-Origin': '*',
+      'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+      'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+    },
   });
 }
 
-function showHome() {
-  CURRENT_LESSON = null;
-  hideViews();
-  document.getElementById('view-home').classList.remove('hidden');
-  renderHeader();
-  loadEvents();
-  renderLessons();
-  renderCommunity();
-}
+async function ensureSchema(db) {
+  await db
+    .prepare(
+      `CREATE TABLE IF NOT EXISTS users (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        email TEXT UNIQUE,
+        password TEXT,
+        name TEXT,
+        user_number INTEGER,
+        is_admin INTEGER DEFAULT 0,
+        banned INTEGER DEFAULT 0,
+        status TEXT DEFAULT 'Approved',
+        last_seen DATETIME,
+        welcomed INTEGER DEFAULT 0,
+        is_active INTEGER DEFAULT 0,
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+        auth_token TEXT,
+        reset_token TEXT,
+        reset_expires TEXT,
+        member_number TEXT,
+        is_paid INTEGER DEFAULT 0,
+        session_count INTEGER DEFAULT 0,
+        click_count INTEGER DEFAULT 0,
+        last_active_at TEXT,
+        google_verified INTEGER DEFAULT 0
+      )`
+    )
+    .run();
 
-function showAuth(type) {
-  hideViews();
-  if (type === 'signup') document.getElementById('view-auth-signup').classList.remove('hidden');
-  else if (type === 'forgot') document.getElementById('view-auth-forgot').classList.remove('hidden');
-  else document.getElementById('view-auth-login').classList.remove('hidden');
-}
+  await db
+    .prepare(
+      `CREATE TABLE IF NOT EXISTS site_access (
+        user_id INTEGER,
+        domain TEXT,
+        is_paid INTEGER DEFAULT 0,
+        updated_at TEXT DEFAULT (datetime('now')),
+        PRIMARY KEY (user_id, domain)
+      )`
+    )
+    .run();
 
-function logout() {
-  const email = localStorage.getItem('user_email');
-  const seenKey = email ? ('welcome_seen_' + email.trim().toLowerCase()) : '';
-  const wasSeen = seenKey ? localStorage.getItem(seenKey) : null;
-  localStorage.clear();
-  if (seenKey && wasSeen) localStorage.setItem(seenKey, wasSeen);
-  USER_CREATED_AT_MS = 0;
-  showHome();
-}
+  await db
+    .prepare(
+      `CREATE TABLE IF NOT EXISTS ai_threads (
+        user_id INTEGER,
+        item_code TEXT,
+        messages_json TEXT DEFAULT '[]',
+        turns_used INTEGER DEFAULT 0,
+        completed INTEGER DEFAULT 0,
+        completed_at TEXT DEFAULT '',
+        updated_at TEXT DEFAULT (datetime('now')),
+        PRIMARY KEY (user_id, item_code)
+      )`
+    )
+    .run();
 
-function renderHeader() {
-  const host = document.getElementById('head-actions');
-  const token = localStorage.getItem('token');
-  const name = localStorage.getItem('user_name') || 'Member';
-  const num = localStorage.getItem('member_number') || '1';
-  const isAdmin = isUserAdmin();
-  const isPaid = userHasPaidAccess();
+  await db
+    .prepare(
+      `CREATE TABLE IF NOT EXISTS sessions (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        token TEXT UNIQUE,
+        user_id INTEGER,
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+      )`
+    )
+    .run();
 
-  const addBtn = document.getElementById('cal-admin-add-btn');
-  if (addBtn) {
-    if (token && isAdmin) addBtn.classList.remove('hidden');
-    else addBtn.classList.add('hidden');
+  await db
+    .prepare(
+      `CREATE TABLE IF NOT EXISTS progress (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id INTEGER,
+        item_id TEXT,
+        completed INTEGER DEFAULT 0,
+        note TEXT,
+        type TEXT DEFAULT 'answer',
+        updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+      )`
+    )
+    .run();
+
+  await db
+    .prepare(
+      `CREATE TABLE IF NOT EXISTS posts (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id INTEGER,
+        user_name TEXT,
+        content TEXT,
+        parent_id INTEGER,
+        pinned INTEGER DEFAULT 0,
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+      )`
+    )
+    .run();
+
+  await db
+    .prepare(
+      `CREATE TABLE IF NOT EXISTS likes (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        post_id INTEGER,
+        user_id INTEGER,
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+      )`
+    )
+    .run();
+
+  await db
+    .prepare(
+      `CREATE TABLE IF NOT EXISTS reports (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        post_id INTEGER,
+        reporter_id INTEGER,
+        reason TEXT,
+        resolved INTEGER DEFAULT 0,
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+      )`
+    )
+    .run();
+
+  await db
+    .prepare(
+      `CREATE TABLE IF NOT EXISTS password_resets (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id INTEGER,
+        token TEXT,
+        expires_at DATETIME,
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+      )`
+    )
+    .run();
+
+  await db
+    .prepare(
+      `CREATE TABLE IF NOT EXISTS settings (
+        key TEXT PRIMARY KEY,
+        value TEXT,
+        updated_at TEXT DEFAULT (datetime('now'))
+      )`
+    )
+    .run();
+
+  await db
+    .prepare(
+      `CREATE TABLE IF NOT EXISTS answers (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id INTEGER,
+        member_number TEXT,
+        user_name TEXT,
+        user_email TEXT,
+        lesson_tab TEXT,
+        module TEXT,
+        lesson TEXT,
+        item_code TEXT DEFAULT '',
+        title TEXT DEFAULT '',
+        is_paid_item INTEGER DEFAULT 0,
+        question TEXT,
+        answer TEXT,
+        created_at TEXT DEFAULT (datetime('now'))
+      )`
+    )
+    .run();
+
+  await db
+    .prepare(
+      `CREATE TABLE IF NOT EXISTS poll_votes (
+        user_id INTEGER,
+        poll_key TEXT,
+        choices TEXT,
+        updated_at TEXT DEFAULT (datetime('now')),
+        PRIMARY KEY (user_id, poll_key)
+      )`
+    )
+    .run();
+
+  await db
+    .prepare(
+      `CREATE TABLE IF NOT EXISTS events (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        title TEXT NOT NULL,
+        event_date TEXT NOT NULL,
+        start_time TEXT NOT NULL,
+        duration_mins INTEGER DEFAULT 60,
+        timezone TEXT DEFAULT 'Asia/Hong_Kong',
+        recurring TEXT DEFAULT 'none',
+        location_type TEXT DEFAULT 'Zoom',
+        location_url TEXT DEFAULT '',
+        description TEXT DEFAULT '',
+        cover_url TEXT DEFAULT '',
+        access_level TEXT DEFAULT 'all',
+        created_at TEXT DEFAULT (datetime('now'))
+      )`
+    )
+    .run();
+
+  await db
+    .prepare(
+      `CREATE TABLE IF NOT EXISTS event_rsvps (
+        event_id INTEGER,
+        user_id INTEGER,
+        user_email TEXT,
+        user_name TEXT,
+        created_at TEXT DEFAULT (datetime('now')),
+        PRIMARY KEY (event_id, user_email)
+      )`
+    )
+    .run();
+
+  const alters = [
+    'ALTER TABLE users ADD COLUMN member_number TEXT',
+    "ALTER TABLE users ADD COLUMN status TEXT DEFAULT 'Pending'",
+    'ALTER TABLE users ADD COLUMN is_admin INTEGER DEFAULT 0',
+    'ALTER TABLE users ADD COLUMN is_paid INTEGER DEFAULT 0',
+    'ALTER TABLE users ADD COLUMN google_verified INTEGER DEFAULT 0',
+    'ALTER TABLE users ADD COLUMN auth_token TEXT',
+    'ALTER TABLE users ADD COLUMN session_count INTEGER DEFAULT 0',
+    'ALTER TABLE users ADD COLUMN click_count INTEGER DEFAULT 0',
+    'ALTER TABLE users ADD COLUMN last_active_at TEXT',
+    'ALTER TABLE users ADD COLUMN last_seen TEXT',
+    'ALTER TABLE users ADD COLUMN welcomed INTEGER DEFAULT 0',
+    'ALTER TABLE posts ADD COLUMN user_name TEXT',
+    'ALTER TABLE answers ADD COLUMN member_number TEXT',
+    'ALTER TABLE answers ADD COLUMN user_name TEXT',
+    'ALTER TABLE answers ADD COLUMN user_email TEXT',
+    'ALTER TABLE answers ADD COLUMN lesson_tab TEXT',
+    'ALTER TABLE answers ADD COLUMN module TEXT',
+    'ALTER TABLE answers ADD COLUMN lesson TEXT',
+    "ALTER TABLE answers ADD COLUMN item_code TEXT DEFAULT ''",
+    "ALTER TABLE answers ADD COLUMN title TEXT DEFAULT ''",
+    'ALTER TABLE answers ADD COLUMN is_paid_item INTEGER DEFAULT 0',
+  ];
+  for (const sql of alters) {
+    try {
+      await db.prepare(sql).run();
+    } catch (_) {}
   }
-
-  if (token) {
-    const adminLink = isAdmin ? `<a href="/admin.html" class="btn small ghost">Admin</a>` : '';
-    const wbBtn = isPaid
-      ? `<button type="button" class="btn small cta" onclick="openWorkbook()">&#128214; My Workbook</button>`
-      : `<button type="button" class="btn small ghost" onclick="openLockedWorkbook()" title="Paid Members Only">&#128274; Workbook</button>`;
-
-    host.innerHTML = `
-      <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-        ${adminLink}
-        ${wbBtn}
-        <span class="name-chip" tabindex="0" aria-label="Click to change your name or password" onclick="document.getElementById('change-password-modal').classList.remove('hidden')">${escapeHtml(name)} ${escapeHtml(num)}</span>
-        <button class="btn small ghost" onclick="logout()">Log out</button>
-      </div>
-    `;
-  } else {
-    host.innerHTML = `
-      <button class="btn small cta" onclick="showAuth('signup')">Sign Up</button>
-      <button class="btn small ghost" style="margin-left: 6px;" onclick="showAuth('login')">Log In</button>
-    `;
-  }
 }
 
-// ============================================================================
-// PAID MEMBER WORKBOOK & LOCKED FREE TEASER
-// ============================================================================
-
-function openLockedWorkbook() {
-  const modal = document.getElementById('workbook-locked-modal');
-  if (modal) modal.classList.remove('hidden');
+async function getAuthUser(request, db) {
+  const auth = request.headers.get('Authorization') || '';
+  const token = auth.replace(/^Bearer\s+/i, '').trim();
+  if (!token) return null;
+  return await db.prepare('SELECT * FROM users WHERE auth_token = ?').bind(token).first();
 }
 
-async function openWorkbook() {
-  const token = localStorage.getItem('token');
-  if (!token) {
-    showAuth('login');
-    return;
-  }
+function getUserKey(user) {
+  if (user && user.id !== null && user.id !== undefined) return Number(user.id);
+  return String(user?.email || '').trim().toLowerCase();
+}
 
-  // Refresh user paid status before opening
+function normalizeAiThreadRow(row, isPaidFlag) {
+  const maxTurns = isPaidFlag === 1 ? 6 : 3;
+  let messages = [];
   try {
-    const meRes = await fetch('/api/me', { headers: { 'Authorization': 'Bearer ' + token } });
-    if (meRes.ok) {
-      const me = await meRes.json();
-      if (me.authenticated) {
-        localStorage.setItem('is_paid', me.is_paid ? '1' : '0');
-        localStorage.setItem('is_admin', me.is_admin ? '1' : '0');
-      }
-    }
-  } catch (_) {}
-
-  if (!userHasPaidAccess()) {
-    renderHeader();
-    openLockedWorkbook();
-    return;
+    messages = JSON.parse(row.messages_json || '[]');
+  } catch (_) {
+    messages = [];
   }
+  let turnsUsed = Number(row.turns_used || 0);
+  let completed = Number(row.completed || 0) === 1;
+  const completedAt = String(row.completed_at || '').trim();
+  let resetAvailableAt = '';
 
-  CURRENT_LESSON = null;
-  hideViews();
-  document.getElementById('view-workbook').classList.remove('hidden');
-  window.scrollTo({ top: 0, behavior: 'smooth' });
-
-  const name = localStorage.getItem('user_name') || 'Member';
-  const siteName = document.getElementById('site-name').innerText || 'Course';
-  document.getElementById('wb-kicker').innerText = `${siteName} — ${name}`;
-  document.getElementById('wb-title').innerText = 'My Workbook';
-
-  const host = document.getElementById('workbook-host');
-  host.innerHTML = '<div class="card" style="padding:24px;"><p class="community-sub" style="margin:0;">Loading your saved answers...</p></div>';
-
-  try {
-    const res = await fetch('/api/my-answers', {
-      headers: { 'Authorization': 'Bearer ' + token }
-    });
-    const data = await res.json();
-    const rawRows = data.answers || [];
-
-    // Deduplicate to keep only the latest answer per item, and skip completion checkboxes
-    const latestMap = new Map();
-    for (const r of rawRows) {
-      const code = String(r.item_code || '').trim();
-      if (code.endsWith('_done')) continue;
-      const ans = String(r.answer || '').trim();
-      if (!ans) continue;
-
-      const key = code || `${r.lesson_tab || ''}||${r.module || ''}||${r.question || r.title || ''}`;
-      latestMap.set(key, {
-        lessonTab: String(r.lesson_tab || 'General').trim(),
-        module: String(r.module || 'General').trim(),
-        question: String(r.title || r.question || 'Exercise').trim(),
-        answer: ans
-      });
-    }
-
-    WORKBOOK_ENTRIES = Array.from(latestMap.values());
-    document.getElementById('wb-count').innerText = `${WORKBOOK_ENTRIES.length} SAVED ${WORKBOOK_ENTRIES.length === 1 ? 'ANSWER' : 'ANSWERS'}`;
-
-    if (WORKBOOK_ENTRIES.length === 0) {
-      host.innerHTML = '<div class="card" style="padding:26px;"><p class="community-sub" style="margin:0;">You have not saved any answers yet. Open a lesson and submit an answer to start building your workbook.</p></div>';
-      return;
-    }
-
-    // Group entries by lessonTab
-    const groups = new Map();
-    for (const entry of WORKBOOK_ENTRIES) {
-      if (!groups.has(entry.lessonTab)) groups.set(entry.lessonTab, []);
-      groups.get(entry.lessonTab).push(entry);
-    }
-
-    let html = '';
-    for (const [tab, entries] of groups.entries()) {
-      const cleanId = tab.replace(/^L/i, '');
-      const lessonObj = LESSONS.find(l => String(l.id).replace(/^L/i, '') === cleanId);
-      const lessonLabel = lessonObj ? `Lesson ${lessonObj.id}: ${lessonObj.name}` : tab;
-
-      html += `
-        <div class="wb-lesson-card">
-          <div class="wb-lesson-head">${escapeHtml(lessonLabel)}</div>
-          ${entries.map(e => `
-            <div class="wb-entry">
-              <div class="wb-mod-tag">${escapeHtml(e.module)}</div>
-              <div class="wb-q">${escapeHtml(e.question)}</div>
-              <div class="wb-a">${escapeHtml(e.answer)}</div>
-            </div>
-          `).join('')}
-        </div>
-      `;
-    }
-    host.innerHTML = html;
-  } catch (err) {
-    host.innerHTML = '<div class="card" style="padding:24px;"><p class="form-error">Could not load your workbook. Please try again.</p></div>';
-  }
-}
-
-function downloadWorkbookCsv() {
-  if (!WORKBOOK_ENTRIES || WORKBOOK_ENTRIES.length === 0) {
-    alert('No saved answers to download yet.');
-    return;
-  }
-
-  const csvCell = (val) => '"' + String(val || '').replace(/"/g, '""') + '"';
-  const lines = [['Lesson', 'Module', 'Question / Prompt', 'My Answer'].map(csvCell).join(',')];
-
-  for (const e of WORKBOOK_ENTRIES) {
-    lines.push([e.lessonTab, e.module, e.question, e.answer].map(csvCell).join(','));
-  }
-
-  const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  const safeName = (localStorage.getItem('user_name') || 'my').replace(/[^a-z0-9]/gi, '_').toLowerCase();
-  a.download = `${safeName}_workbook.csv`;
-  a.click();
-}
-
-// ============================================================================
-// SKOOL-STYLE COLLAPSIBLE CALENDAR LOGIC
-// ============================================================================
-
-function toggleCalendarBanner() {
-  document.getElementById('cal-section').classList.toggle('open');
-}
-
-function toggleCalendarViewMode() {
-  CAL_VIEW_MODE = CAL_VIEW_MODE === 'month' ? 'list' : 'month';
-  document.getElementById('cal-view-toggle').innerText = CAL_VIEW_MODE === 'month' ? 'List View' : 'Month Grid';
-  renderCalendar();
-}
-
-function calGoToday() {
-  const now = new Date();
-  CAL_YEAR = now.getFullYear();
-  CAL_MONTH = now.getMonth();
-  renderCalendar();
-}
-
-function calChangeMonth(delta) {
-  CAL_MONTH += delta;
-  if (CAL_MONTH > 11) { CAL_MONTH = 0; CAL_YEAR++; }
-  if (CAL_MONTH < 0) { CAL_MONTH = 11; CAL_YEAR--; }
-  renderCalendar();
-}
-
-async function loadEvents() {
-  try {
-    const token = localStorage.getItem('token');
-    const headers = token ? { 'Authorization': 'Bearer ' + token } : {};
-    const res = await fetch('/api/events', { headers });
-    const data = await res.json();
-    ALL_EVENTS = data.events || [];
-    updateNextEventSummary();
-    renderCalendar();
-    if (SELECTED_EVENT_ID) renderEventDetail(SELECTED_EVENT_ID);
-  } catch (err) {
-    document.getElementById('cal-next-summary').innerText = 'View Schedule';
-  }
-}
-
-function updateNextEventSummary() {
-  const pill = document.getElementById('cal-next-summary');
-  const todayStr = new Date().toISOString().slice(0, 10);
-  const upcoming = ALL_EVENTS.filter(e => e.event_date >= todayStr);
-  if (upcoming.length === 0) {
-    pill.innerText = isUserAdmin() ? 'No upcoming events — Click to add +' : 'No upcoming events';
-    return;
-  }
-  const next = upcoming[0];
-  pill.innerText = `Next: ${next.title} (${formatNiceDate(next.event_date)} at ${formatNiceTime(next.start_time)})`;
-}
-
-function getEventsForMonth(year, month) {
-  const occurrences = [];
-  const daysInMonth = new Date(year, month + 1, 0).getDate();
-
-  for (const ev of ALL_EVENTS) {
-    const [ey, em, ed] = ev.event_date.split('-').map(Number);
-    if (!ey || !em || !ed) continue;
-    const baseDate = new Date(ey, em - 1, ed);
-
-    if (ev.recurring === 'none') {
-      if (ey === year && em - 1 === month) {
-        occurrences.push({ ...ev, display_date: ev.event_date });
-      }
-    } else if (ev.recurring === 'weekly') {
-      const targetDow = baseDate.getDay();
-      for (let d = 1; d <= daysInMonth; d++) {
-        const cur = new Date(year, month, d);
-        if (cur >= baseDate && cur.getDay() === targetDow) {
-          const ds = `${year}-${String(month + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-          occurrences.push({ ...ev, display_date: ds });
-        }
-      }
-    } else if (ev.recurring === 'monthly') {
-      const cur = new Date(year, month, Math.min(ed, daysInMonth));
-      if (cur >= baseDate) {
-        const ds = `${year}-${String(month + 1).padStart(2, '0')}-${String(cur.getDate()).padStart(2, '0')}`;
-        occurrences.push({ ...ev, display_date: ds });
-      }
+  if (completed && isPaidFlag === 1 && completedAt) {
+    const completedMs = Date.parse(completedAt);
+    if (completedMs && Date.now() - completedMs >= TWENTY_FOUR_HOURS_MS) {
+      return {
+        item_code: row.item_code,
+        messages: [],
+        turns_used: 0,
+        max_turns: maxTurns,
+        completed: false,
+        reset_available_at: '',
+        expired_reset: true,
+      };
+    } else if (completedMs) {
+      resetAvailableAt = new Date(completedMs + TWENTY_FOUR_HOURS_MS).toISOString();
     }
   }
-  return occurrences;
-}
 
-function renderCalendar() {
-  const monthNames = ['January','February','March','April','May','June','July','August','September','October','November','December'];
-  document.getElementById('cal-month-label').innerText = `${monthNames[CAL_MONTH]} ${CAL_YEAR}`;
-
-  const occurrences = getEventsForMonth(CAL_YEAR, CAL_MONTH);
-  const gridContainer = document.getElementById('cal-grid-container');
-  const listContainer = document.getElementById('cal-list-container');
-
-  if (CAL_VIEW_MODE === 'list') {
-    gridContainer.classList.add('hidden');
-    listContainer.classList.remove('hidden');
-    if (occurrences.length === 0) {
-      listContainer.innerHTML = '<p class="community-sub" style="text-align:center; padding:18px 0;">No events scheduled this month.</p>';
-      return;
-    }
-    listContainer.innerHTML = occurrences.map(ev => `
-      <div class="post" style="cursor:pointer; display:flex; justify-content:space-between; align-items:center; gap:12px;" onclick="selectEvent(${ev.id}, '${ev.display_date}')">
-        <div>
-          <div style="font-weight:800; color:var(--primary);">${escapeHtml(ev.title)}</div>
-          <div class="post-date">${formatNiceDate(ev.display_date)} &middot; ${formatNiceTime(ev.start_time)} (${ev.duration_mins}m)</div>
-        </div>
-        <span class="event-badge badge-${ev.access_level}">${ev.access_level}</span>
-      </div>
-    `).join('');
-    return;
-  }
-
-  gridContainer.classList.remove('hidden');
-  listContainer.classList.add('hidden');
-
-  const firstDay = new Date(CAL_YEAR, CAL_MONTH, 1).getDay();
-  const startOffset = (firstDay + 6) % 7;
-  const daysInMonth = new Date(CAL_YEAR, CAL_MONTH + 1, 0).getDate();
-  const prevMonthDays = new Date(CAL_YEAR, CAL_MONTH, 0).getDate();
-  const totalCells = Math.ceil((startOffset + daysInMonth) / 7) * 7;
-
-  const today = new Date();
-  const todayStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
-
-  let html = '';
-  for (let i = 0; i < totalCells; i++) {
-    let dayNum = 0;
-    let dateStr = '';
-    let isOther = false;
-
-    if (i < startOffset) {
-      dayNum = prevMonthDays - startOffset + i + 1;
-      isOther = true;
-    } else if (i >= startOffset + daysInMonth) {
-      dayNum = i - (startOffset + daysInMonth) + 1;
-      isOther = true;
-    } else {
-      dayNum = i - startOffset + 1;
-      dateStr = `${CAL_YEAR}-${String(CAL_MONTH + 1).padStart(2, '0')}-${String(dayNum).padStart(2, '0')}`;
-    }
-
-    const isToday = dateStr === todayStr;
-    const dayEvents = dateStr ? occurrences.filter(o => o.display_date === dateStr) : [];
-
-    html += `
-      <div class="cal-cell ${isOther ? 'other-month' : ''} ${isToday ? 'today' : ''}">
-        <span class="cal-day-num">${dayNum}</span>
-        ${dayEvents.map(ev => `
-          <div class="cal-event-chip ${SELECTED_EVENT_ID === ev.id ? 'selected' : ''}"
-               onclick="event.stopPropagation(); selectEvent(${ev.id}, '${ev.display_date}')"
-               title="${escapeHtml(formatNiceTime(ev.start_time) + ' - ' + ev.title)}">
-            ${escapeHtml(formatNiceTime(ev.start_time))} ${escapeHtml(ev.title)}
-          </div>
-        `).join('')}
-      </div>
-    `;
-  }
-  document.getElementById('cal-days-grid').innerHTML = html;
-}
-
-function selectEvent(eventId, displayDate) {
-  SELECTED_EVENT_ID = eventId;
-  renderCalendar();
-  renderEventDetail(eventId, displayDate);
-}
-
-function renderEventDetail(eventId, overrideDate) {
-  const host = document.getElementById('cal-event-detail');
-  const ev = ALL_EVENTS.find(e => e.id === eventId);
-  if (!ev) {
-    host.classList.add('hidden');
-    return;
-  }
-
-  const activeDate = overrideDate || ev.event_date;
-  const token = localStorage.getItem('token');
-  const isAdmin = isUserAdmin();
-  const isPaid = userHasPaidAccess();
-  const isApproved = (localStorage.getItem('user_status') || 'Approved') === 'Approved';
-  const coverSrc = formatDriveUrl(ev.cover_url);
-
-  const accessLabels = {
-    all: 'Open to Everyone',
-    free: 'Free & Paid Members',
-    paid: 'Paid Members Only'
+  return {
+    item_code: row.item_code,
+    messages,
+    turns_used: turnsUsed,
+    max_turns: maxTurns,
+    completed,
+    reset_available_at: resetAvailableAt,
+    expired_reset: false,
   };
-
-  let actionHtml = '';
-  if (ev.enrolled) {
-    const locDisplay = ev.location_url
-      ? (ev.location_url.startsWith('http')
-          ? `<a href="${escapeHtml(ev.location_url)}" target="_blank" rel="noopener noreferrer" class="btn cta small">Join ${escapeHtml(ev.location_type)} &#8599;</a>`
-          : `<span style="font-weight:800; color:var(--primary);">${escapeHtml(ev.location_type)}: ${escapeHtml(ev.location_url)}</span>`)
-      : `<span style="font-weight:700; color:var(--slate);">Location details will be posted soon.</span>`;
-
-    actionHtml = `
-      <div class="event-link-box">
-        <div>
-          <div style="font-size:.82rem; font-weight:800; color:var(--green); text-transform:uppercase;">&#10003; ${isAdmin && !ev.enrolled ? 'Admin Preview' : 'Enrolled'} (${ev.rsvp_count} attending)</div>
-          <div style="font-size:.9rem; color:var(--primary); font-weight:700;">Your ${escapeHtml(ev.location_type)} access is unlocked:</div>
-        </div>
-        ${locDisplay}
-      </div>
-    `;
-  } else if (ev.access_level === 'paid' && !isPaid) {
-    actionHtml = `
-      <div class="locked-notice">
-        &#128274; Paid Members Only — Upgrade your membership to enroll and unlock the ${escapeHtml(ev.location_type)} link.
-      </div>
-    `;
-  } else if (ev.access_level === 'free' && (!token || !isApproved)) {
-    actionHtml = `
-      <div class="locked-notice" style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
-        <span>Members Only — Log in or create a free account to enroll.</span>
-        <button type="button" class="btn cta small" onclick="showAuth('login')">Log In to Enroll</button>
-      </div>
-    `;
-  } else if (ev.access_level === 'all' && !token) {
-    actionHtml = `
-      <div style="margin-top:12px; padding:12px; background:#f8fafc; border-radius:10px; border:1.5px solid #e2e8f0;">
-        <div style="font-size:.85rem; font-weight:800; color:var(--primary); margin-bottom:8px;">Enroll for Free to Unlock the ${escapeHtml(ev.location_type)} Link:</div>
-        <div style="display:flex; gap:8px; flex-wrap:wrap;">
-          <input type="text" id="guest-rsvp-name" placeholder="Your Name" style="flex:1; min-width:130px; padding:8px 12px; border-radius:8px; border:1.5px solid #cbd5e1;">
-          <input type="email" id="guest-rsvp-email" placeholder="Your Email" style="flex:1; min-width:160px; padding:8px 12px; border-radius:8px; border:1.5px solid #cbd5e1;">
-          <button type="button" class="btn cta small" onclick="enrollInEvent(${ev.id}, '${activeDate}')">Enroll Free</button>
-        </div>
-        <p id="rsvp-err-${ev.id}" class="form-error"></p>
-      </div>
-    `;
-  } else {
-    actionHtml = `
-      <div style="margin-top:12px; display:flex; align-items:center; gap:12px;">
-        <button type="button" class="btn cta small" id="enroll-btn-${ev.id}" onclick="enrollInEvent(${ev.id}, '${activeDate}')">Enroll &amp; Reveal ${escapeHtml(ev.location_type)}</button>
-        <span style="font-size:.85rem; font-weight:700; color:var(--slate);">${ev.rsvp_count} attending</span>
-      </div>
-      <p id="rsvp-err-${ev.id}" class="form-error"></p>
-    `;
-  }
-
-  const googleCalUrl = buildGoogleCalendarUrl(ev, activeDate);
-  const adminButtons = isAdmin ? `
-    <div style="display:flex; gap:6px;">
-      <button type="button" class="btn ghost small" onclick="openEventModal(${ev.id})">Edit</button>
-      <button type="button" class="btn danger small" onclick="deleteEvent(${ev.id})">Delete</button>
-    </div>
-  ` : '';
-
-  host.classList.remove('hidden');
-  host.innerHTML = `
-    <div class="event-detail-card">
-      ${coverSrc ? `<img class="event-cover" src="${escapeHtml(coverSrc)}" alt="${escapeHtml(ev.title)}">` : ''}
-      <div class="event-detail-body">
-        <div class="event-meta-row">
-          <span class="event-badge badge-${ev.access_level}">${accessLabels[ev.access_level] || 'Event'}</span>
-          <span class="post-date">&#128197; ${formatNiceDate(activeDate)} &middot; &#128337; ${formatNiceTime(ev.start_time)} (${ev.duration_mins} mins)</span>
-          ${ev.recurring !== 'none' ? `<span class="cal-next-pill">&#128257; ${escapeHtml(ev.recurring)}</span>` : ''}
-        </div>
-        <h3 style="margin:0 0 8px; font-size:1.25rem; font-weight:800; color:var(--primary);">${escapeHtml(ev.title)}</h3>
-        ${ev.description ? `<div class="cms-text">${escapeHtml(ev.description)}</div>` : ''}
-        ${actionHtml}
-        <div class="cal-export-row">
-          <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            <a href="${googleCalUrl}" target="_blank" rel="noopener noreferrer" class="btn ghost small">+ Google Calendar</a>
-            <button type="button" class="btn ghost small" onclick="downloadIcsFile(${ev.id}, '${activeDate}')">&#128229; Apple / Outlook (.ics)</button>
-          </div>
-          ${adminButtons}
-        </div>
-      </div>
-    </div>
-  `;
 }
 
-async function enrollInEvent(eventId, activeDate) {
-  const errEl = document.getElementById('rsvp-err-' + eventId);
-  if (errEl) errEl.innerText = '';
-  const guestNameEl = document.getElementById('guest-rsvp-name');
-  const guestEmailEl = document.getElementById('guest-rsvp-email');
+function generateToken() {
+  return crypto.randomUUID() + '-' + crypto.randomUUID();
+}
 
-  try {
-    const token = localStorage.getItem('token');
-    const headers = { 'Content-Type': 'application/json' };
-    if (token) headers['Authorization'] = 'Bearer ' + token;
-
-    const res = await fetch('/api/events/enroll', {
-      method: 'POST',
-      headers,
-      body: JSON.stringify({
-        event_id: eventId,
-        guest_name: guestNameEl ? guestNameEl.value : '',
-        guest_email: guestEmailEl ? guestEmailEl.value : ''
-      })
-    });
-    const data = await res.json();
-    if (res.ok && data.ok) {
-      const idx = ALL_EVENTS.findIndex(e => e.id === eventId);
-      if (idx !== -1) {
-        ALL_EVENTS[idx].enrolled = true;
-        ALL_EVENTS[idx].location_url = data.location_url || ALL_EVENTS[idx].location_url;
-        ALL_EVENTS[idx].rsvp_count = data.rsvp_count;
-      }
-      renderEventDetail(eventId, activeDate);
-    } else if (errEl) {
-      errEl.innerText = data.error || 'Could not enroll.';
+function extractPollCounts(rows) {
+  const counts = {};
+  let totalVoters = 0;
+  for (const row of rows) {
+    let arr = [];
+    try {
+      arr = JSON.parse(row.choices || '[]');
+    } catch (_) {
+      arr = row.choices ? [row.choices] : [];
     }
-  } catch (err) {
-    if (errEl) errEl.innerText = 'Network error enrolling in event.';
-  }
-}
-
-function openEventModal(eventId) {
-  document.getElementById('ev-modal-err').innerText = '';
-  const modal = document.getElementById('event-modal');
-  if (!eventId) {
-    document.getElementById('event-modal-title').innerText = 'Add Event';
-    document.getElementById('ev-id').value = '';
-    document.getElementById('ev-title').value = '';
-    document.getElementById('ev-date').value = new Date().toISOString().slice(0, 10);
-    document.getElementById('ev-time').value = '16:00';
-    document.getElementById('ev-duration').value = '60';
-    document.getElementById('ev-recurring').value = 'none';
-    document.getElementById('ev-loc-type').value = 'Zoom';
-    document.getElementById('ev-access').value = 'all';
-    document.getElementById('ev-loc-url').value = '';
-    document.getElementById('ev-cover').value = '';
-    document.getElementById('ev-desc').value = '';
-  } else {
-    const ev = ALL_EVENTS.find(e => e.id === eventId);
-    if (!ev) return;
-    document.getElementById('event-modal-title').innerText = 'Edit Event';
-    document.getElementById('ev-id').value = ev.id;
-    document.getElementById('ev-title').value = ev.title;
-    document.getElementById('ev-date').value = ev.event_date;
-    document.getElementById('ev-time').value = ev.start_time;
-    document.getElementById('ev-duration').value = String(ev.duration_mins || 60);
-    document.getElementById('ev-recurring').value = ev.recurring || 'none';
-    document.getElementById('ev-loc-type').value = ev.location_type || 'Zoom';
-    document.getElementById('ev-access').value = ev.access_level || 'all';
-    document.getElementById('ev-loc-url').value = ev.location_url || '';
-    document.getElementById('ev-cover').value = ev.cover_url || '';
-    document.getElementById('ev-desc').value = ev.description || '';
-  }
-  modal.classList.remove('hidden');
-}
-
-async function saveEvent() {
-  const errEl = document.getElementById('ev-modal-err');
-  const btn = document.getElementById('ev-save-btn');
-  errEl.innerText = '';
-
-  const payload = {
-    id: document.getElementById('ev-id').value || null,
-    title: document.getElementById('ev-title').value.trim(),
-    event_date: document.getElementById('ev-date').value,
-    start_time: document.getElementById('ev-time').value,
-    duration_mins: document.getElementById('ev-duration').value,
-    recurring: document.getElementById('ev-recurring').value,
-    location_type: document.getElementById('ev-loc-type').value,
-    access_level: document.getElementById('ev-access').value,
-    location_url: document.getElementById('ev-loc-url').value.trim(),
-    cover_url: document.getElementById('ev-cover').value.trim(),
-    description: document.getElementById('ev-desc').value.trim()
-  };
-
-  if (!payload.title || !payload.event_date || !payload.start_time) {
-    errEl.innerText = 'Title, date, and start time are required.';
-    return;
-  }
-
-  btn.disabled = true;
-  btn.innerText = 'Saving...';
-
-  try {
-    const res = await fetch('/api/events/save', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': 'Bearer ' + localStorage.getItem('token')
-      },
-      body: JSON.stringify(payload)
-    });
-    const data = await res.json();
-    if (res.ok && data.ok) {
-      document.getElementById('event-modal').classList.add('hidden');
-      await loadEvents();
-    } else {
-      errEl.innerText = data.error || 'Could not save event.';
-    }
-  } catch (err) {
-    errEl.innerText = 'Network error saving event.';
-  }
-
-  btn.disabled = false;
-  btn.innerText = 'Save Event';
-}
-
-async function deleteEvent(eventId) {
-  if (!confirm('Delete this event permanently?')) return;
-  try {
-    const res = await fetch('/api/events/delete', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': 'Bearer ' + localStorage.getItem('token')
-      },
-      body: JSON.stringify({ id: eventId })
-    });
-    if (res.ok) {
-      if (SELECTED_EVENT_ID === eventId) {
-        SELECTED_EVENT_ID = null;
-        document.getElementById('cal-event-detail').classList.add('hidden');
-      }
-      await loadEvents();
-    }
-  } catch (err) {}
-}
-
-function buildGoogleCalendarUrl(ev, dateStr) {
-  const [y, m, d] = dateStr.split('-').map(Number);
-  const [hh, mm] = (ev.start_time || '12:00').split(':').map(Number);
-  const start = new Date(y, m - 1, d, hh, mm);
-  const end = new Date(start.getTime() + (ev.duration_mins || 60) * 60000);
-  const fmt = (dt) => dt.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
-
-  const details = [ev.description, ev.location_url ? `${ev.location_type}: ${ev.location_url}` : ''].filter(Boolean).join('\n\n');
-  const params = new URLSearchParams({
-    action: 'TEMPLATE',
-    text: ev.title,
-    dates: `${fmt(start)}/${fmt(end)}`,
-    details: details,
-    location: ev.location_url || ev.location_type || ''
-  });
-  return `https://calendar.google.com/calendar/render?${params.toString()}`;
-}
-
-function downloadIcsFile(eventId, dateStr) {
-  const ev = ALL_EVENTS.find(e => e.id === eventId);
-  if (!ev) return;
-  const [y, m, d] = dateStr.split('-').map(Number);
-  const [hh, mm] = (ev.start_time || '12:00').split(':').map(Number);
-  const start = new Date(y, m - 1, d, hh, mm);
-  const end = new Date(start.getTime() + (ev.duration_mins || 60) * 60000);
-  const fmt = (dt) => dt.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
-
-  const ics = [
-    'BEGIN:VCALENDAR',
-    'VERSION:2.0',
-    'PRODID:-//CICT Studio//Event Calendar//EN',
-    'BEGIN:VEVENT',
-    `UID:event-${ev.id}-${dateStr}@cict.co`,
-    `DTSTAMP:${fmt(new Date())}`,
-    `DTSTART:${fmt(start)}`,
-    `DTEND:${fmt(end)}`,
-    `SUMMARY:${ev.title}`,
-    `DESCRIPTION:${(ev.description || '').replace(/\n/g, '\\n')}`,
-    `LOCATION:${ev.location_url || ev.location_type || ''}`,
-    'END:VEVENT',
-    'END:VCALENDAR'
-  ].join('\r\n');
-
-  const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = `${ev.title.replace(/[^a-z0-9]/gi, '_').toLowerCase()}.ics`;
-  a.click();
-}
-
-function formatNiceDate(dateStr) {
-  const [y, m, d] = (dateStr || '').split('-').map(Number);
-  if (!y || !m || !d) return dateStr;
-  const dt = new Date(y, m - 1, d);
-  return dt.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-}
-
-function formatNiceTime(timeStr) {
-  const [hh, mm] = (timeStr || '00:00').split(':').map(Number);
-  const ampm = hh >= 12 ? 'PM' : 'AM';
-  const h12 = hh % 12 || 12;
-  return `${h12}:${String(mm).padStart(2, '0')} ${ampm}`;
-}
-
-// ============================================================================
-// CMS PARSER (11-Column Schema + Countdown & Prompt Block Support)
-// ============================================================================
-
-async function renderLessons() {
-  const host = document.getElementById('course-list-home');
-  if (!CMS_LESSONS_URL) {
-    host.innerHTML = '<p class="community-sub" style="text-align: center; margin-top: 10px;">No lessons configured yet.</p>';
-    return;
-  }
-  try {
-    const res = await fetch(CMS_LESSONS_URL);
-    const csv = await res.text();
-    const rows = parseCSV(csv);
-    if (rows.length < 2) {
-      host.innerHTML = '<p class="community-sub" style="text-align: center; margin-top: 10px;">No lessons found in CMS.</p>';
-      return;
-    }
-
-    const headers = rows[0].map(h => String(h || '').trim().toLowerCase());
-    const col = (names, fallback) => {
-      for (const n of names) {
-        const idx = headers.indexOf(n);
-        if (idx !== -1) return idx;
-      }
-      return fallback;
-    };
-
-    const iLesson  = col(['lesson', 'lesson #', 'lesson number'], 0);
-    const iModule  = col(['module', 'module #', 'module number'], 1);
-    const iItem    = col(['item #', 'item', 'order'], 2);
-    const iName    = col(['name', 'module name', 'lesson name'], 3);
-    const iActive  = col(['active'], 4);
-    const iPaid    = col(['paid', 'access'], 5);
-    const iType    = col(['type'], 6);
-    const iTitle   = col(['title'], 7);
-    const iContent = col(['content'], 8);
-    const iExtra1  = col(['extra1', 'extra 1'], 9);
-    const iExtra2  = col(['extra2', 'extra 2'], 10);
-
-    CMS_ITEMS = [];
-    for (let rIdx = 1; rIdx < rows.length; rIdx++) {
-      const r = rows[rIdx];
-      const lessonId = String(r[iLesson] || '').trim();
-      const activeVal = String(r[iActive] || '').trim().toLowerCase();
-      if (!lessonId || activeVal !== 'yes') continue;
-
-      const modId = String(r[iModule] || '1').trim() || '1';
-      const itemRaw = String(r[iItem] || '').trim() || String(rIdx);
-      const cleanLesson = lessonId.replace(/^L/i, '');
-      const cleanMod = modId.replace(/^M/i, '');
-      const itemCode = `${cleanLesson}${cleanMod}${itemRaw}`;
-
-      CMS_ITEMS.push({
-        rowOrder: rIdx,
-        lesson: lessonId,
-        module: modId,
-        itemNum: parseFloat(itemRaw) || rIdx,
-        itemCode: itemCode,
-        name: String(r[iName] || '').trim(),
-        paid: String(r[iPaid] || '').trim().toLowerCase() === 'paid',
-        type: String(r[iType] || 'text').trim().toLowerCase(),
-        title: String(r[iTitle] || '').trim(),
-        content: String(r[iContent] || '').trim(),
-        extra1: String(r[iExtra1] || '').trim(),
-        extra2: String(r[iExtra2] || '').trim()
-      });
-    }
-
-    CMS_ITEMS.sort((a, b) => a.itemNum - b.itemNum || a.rowOrder - b.rowOrder);
-
-    const lessonMap = new Map();
-    for (const item of CMS_ITEMS) {
-      if (!lessonMap.has(item.lesson)) {
-        lessonMap.set(item.lesson, {
-          id: item.lesson,
-          name: item.name || ('Lesson ' + item.lesson)
-        });
+    if (Array.isArray(arr) && arr.length > 0) {
+      totalVoters++;
+      for (const opt of arr) {
+        counts[opt] = (counts[opt] || 0) + 1;
       }
     }
-
-    LESSONS = Array.from(lessonMap.values());
-    if (LESSONS.length === 0) {
-      host.innerHTML = '<p class="community-sub" style="text-align: center; margin-top: 10px;">No active lessons right now.</p>';
-      return;
-    }
-
-    host.innerHTML = LESSONS.map((l, idx) => `
-      <div class="course" style="background: linear-gradient(135deg, var(--primary), var(--accent))">
-        <h3>${escapeHtml(l.name)}</h3>
-        <button class="course-btn" onclick="openLesson(${idx})">Enter Lesson ${escapeHtml(l.id)}</button>
-      </div>`).join('');
-  } catch (e) {
-    host.innerHTML = '<p style="color: red;">Failed to load lessons.</p>';
   }
+  return { counts, totalVoters };
 }
 
-async function loadUserSavedAnswers() {
-  const token = localStorage.getItem('token');
-  if (!token) return;
-  try {
-    const [ansRes, meRes] = await Promise.all([
-      fetch('/api/my-answers', { headers: { 'Authorization': 'Bearer ' + token } }),
-      fetch('/api/me', { headers: { 'Authorization': 'Bearer ' + token } })
-    ]);
-    if (meRes.ok) {
-      const me = await meRes.json();
-      if (me.authenticated) {
-        if (me.created_at) {
-          USER_CREATED_AT_MS = Date.parse(me.created_at);
-          localStorage.setItem('user_created_at', me.created_at);
-        }
-        localStorage.setItem('is_paid', me.is_paid ? '1' : '0');
-        localStorage.setItem('is_admin', me.is_admin ? '1' : '0');
-        renderHeader();
-      }
-    }
-    if (ansRes.ok) {
-      const data = await ansRes.json();
-      SAVED_ANSWERS_MAP = {};
-      for (const row of data.answers || []) {
-        if (row.item_code) {
-          SAVED_ANSWERS_MAP['code||' + row.item_code] = row.answer;
-        }
-        const key = `${row.lesson_tab}||${row.module}||${row.question}`;
-        SAVED_ANSWERS_MAP[key] = row.answer;
-      }
-    }
-  } catch (e) {}
-}
-
-async function openLesson(idx) {
-  const lesson = LESSONS[idx];
-  if (!lesson) return;
-
-  const token = localStorage.getItem('token');
-  if (!token) {
-    showAuth('login');
-    return;
-  }
-
-  const status = localStorage.getItem('user_status') || 'Approved';
-  const isAdmin = isUserAdmin();
-  if (status !== 'Approved' && !isAdmin) {
-    alert('Your account is currently pending approval. Once approved by the administrator, all lessons will unlock.');
-    return;
-  }
-
-  CURRENT_LESSON = lesson;
-  CURRENT_BLOCK_ITEMS = {};
-  hideViews();
-  document.getElementById('view-lesson').classList.remove('hidden');
-  window.scrollTo({ top: 0, behavior: 'smooth' });
-
-  document.getElementById('lesson-view-kicker').innerText = 'Lesson ' + lesson.id;
-  document.getElementById('lesson-view-title').innerText = lesson.name;
-
-  await loadUserSavedAnswers();
-
-  const items = CMS_ITEMS.filter(it => it.lesson === lesson.id);
-  const modMap = new Map();
-
-  for (const it of items) {
-    if (!modMap.has(it.module)) {
-      modMap.set(it.module, {
-        id: it.module,
-        name: it.name || ('Module ' + it.module),
-        items: []
-      });
-    } else if (!modMap.get(it.module).name && it.name) {
-      modMap.get(it.module).name = it.name;
-    }
-    modMap.get(it.module).items.push(it);
-  }
-
-  const modules = Array.from(modMap.values());
-  const host = document.getElementById('lesson-modules-host');
-
-  if (modules.length === 0) {
-    host.innerHTML = '<div class="card" style="padding:24px;"><p class="community-sub" style="margin:0;">No active modules in this lesson yet.</p></div>';
-    return;
-  }
-
-  const cleanLesson = String(lesson.id).replace(/^L/i, '');
-
-  const modulesHtml = modules.map((mod, mIdx) => {
-    const blocksHtml = mod.items.map((item, bIdx) => renderCmsBlock(item, mIdx, bIdx)).join('');
-    const cleanMod = String(mod.id).replace(/^M/i, '');
-    const modDoneCode = `${cleanLesson}${cleanMod}_done`;
-    const isModDone = SAVED_ANSWERS_MAP['code||' + modDoneCode] === 'Done';
-
-    return `
-      <div class="mod-card ${mIdx === 0 ? 'open' : ''}" id="mod-card-${mIdx}">
-        <div class="mod-head" onclick="toggleModule(${mIdx})">
-          <div class="mod-title">Module ${escapeHtml(mod.id)}: ${escapeHtml(mod.name)}</div>
-          <span class="mod-chevron">&#9660;</span>
-        </div>
-        <div class="mod-body">
-          ${blocksHtml}
-        </div>
-        <div class="mod-footer">
-          <div class="mod-footer-spacer"></div>
-          <label class="mod-complete-label">
-            <input type="checkbox" class="mod-complete-check" id="mod-done-${mIdx}"
-                   ${isModDone ? 'checked' : ''}
-                   onchange="toggleModuleComplete(${mIdx}, '${escapeHtml(mod.id)}', this)">
-            <span>Mark Module ${escapeHtml(mod.id)} as Complete</span>
-          </label>
-          <button type="button" class="mod-collapse-btn" onclick="collapseModuleFromBottom(${mIdx})" title="Collapse Module">&#9650;</button>
-        </div>
-      </div>`;
-  }).join('');
-
-  const lessonDoneCode = `L${cleanLesson}_done`;
-  const isLessonDone = SAVED_ANSWERS_MAP['code||' + lessonDoneCode] === 'Done';
-
-  const lessonCompleteHtml = `
-    <div class="lesson-complete-card">
-      <div class="lesson-complete-row">
-        <input type="checkbox" id="lesson-complete-check" ${isLessonDone ? 'checked' : ''} onchange="toggleLessonComplete(this)">
-        <label for="lesson-complete-check">Mark Lesson ${escapeHtml(lesson.id)} as Complete</label>
-      </div>
-      <p class="lesson-complete-hint" id="lesson-complete-hint"></p>
-    </div>
-  `;
-
-  host.innerHTML = modulesHtml + lessonCompleteHtml;
-  updateLessonCompleteState();
-  startLessonCountdowns();
-}
-
-function startLessonCountdowns() {
-  if (LESSON_COUNTDOWN_INTERVAL) clearInterval(LESSON_COUNTDOWN_INTERVAL);
-
-  const tickAll = () => {
-    const boxes = document.querySelectorAll('.js-lesson-countdown');
-    if (boxes.length === 0) return;
-
-    const anchorMs = USER_CREATED_AT_MS
-      || (localStorage.getItem('user_created_at') ? Date.parse(localStorage.getItem('user_created_at')) : Date.now());
-
-    boxes.forEach(box => {
-      const spec = (box.getAttribute('data-deadline') || '').trim();
-      const activeUrl = box.getAttribute('data-active-url') || '';
-      const expiredUrl = box.getAttribute('data-expired-url') || '';
-      const activeLabel = box.getAttribute('data-active-label') || 'Claim Offer';
-      const pill = box.querySelector('.countdown-pill');
-      const btn = box.querySelector('.js-cd-btn');
-
-      let deadlineMs = 0;
-      if (/^\d+$/.test(spec)) {
-        deadlineMs = anchorMs + parseInt(spec, 10) * 60 * 1000;
-      } else {
-        deadlineMs = Date.parse(spec);
-      }
-
-      if (!deadlineMs || isNaN(deadlineMs)) {
-        pill.textContent = 'Limited Time';
-        return;
-      }
-
-      const remaining = deadlineMs - Date.now();
-      if (remaining <= 0) {
-        pill.textContent = 'Offer / Window Closed';
-        pill.classList.add('expired');
-        if (expiredUrl) {
-          btn.href = expiredUrl;
-          btn.textContent = 'Standard Access →';
-          btn.classList.remove('hidden');
-        } else {
-          btn.classList.add('hidden');
-        }
-      } else {
-        const totalSecs = Math.floor(remaining / 1000);
-        const days = Math.floor(totalSecs / 86400);
-        const hrs = Math.floor((totalSecs % 86400) / 3600);
-        const mins = Math.floor((totalSecs % 3600) / 60);
-        const secs = totalSecs % 60;
-        pill.textContent = days > 0
-          ? `Ends in ${days}d ${String(hrs).padStart(2, '0')}h ${String(mins).padStart(2, '0')}m`
-          : `Ends in ${String(hrs).padStart(2, '0')}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
-        btn.href = activeUrl;
-        btn.textContent = activeLabel + ' ↗';
-      }
-    });
-  };
-
-  tickAll();
-  LESSON_COUNTDOWN_INTERVAL = setInterval(tickAll, 1000);
-}
-
-function collapseModuleFromBottom(mIdx) {
-  const card = document.getElementById('mod-card-' + mIdx);
-  if (card) card.classList.remove('open');
-
-  const nextCard = document.getElementById('mod-card-' + (mIdx + 1));
-  const target = nextCard || card;
-  if (target) {
-    target.scrollIntoView({ behavior: 'smooth', block: 'center' });
-  }
-}
-
-function updateLessonCompleteState() {
-  const lessonCheck = document.getElementById('lesson-complete-check');
-  const hint = document.getElementById('lesson-complete-hint');
-  if (!lessonCheck || !hint) return;
-
-  const modChecks = Array.from(document.querySelectorAll('.mod-complete-check'));
-  const uncheckedCount = modChecks.filter(c => !c.checked).length;
-  const allDone = uncheckedCount === 0;
-
-  const scoreEl = document.getElementById('lesson-view-score');
-  if (scoreEl) {
-    const doneMods = modChecks.filter(c => c.checked).length;
-    const doneLesson = lessonCheck.checked ? 1 : 0;
-    const total = modChecks.length + 1;
-    scoreEl.innerText = `COMPLETE ${doneMods + doneLesson}/${total}`;
-  }
-
-  lessonCheck.disabled = !allDone && !lessonCheck.checked;
-
-  if (lessonCheck.checked) {
-    hint.innerText = 'Lesson marked complete. Great work!';
-    hint.style.color = 'var(--green)';
-  } else if (allDone) {
-    hint.innerText = 'All modules complete — you can mark this lesson complete.';
-    hint.style.color = 'var(--primary)';
-  } else {
-    hint.innerText = `Complete ${uncheckedCount} more module${uncheckedCount > 1 ? 's' : ''} to unlock this box.`;
-    hint.style.color = 'var(--slate)';
-  }
-}
-
-async function toggleModuleComplete(mIdx, modId, checkbox) {
-  updateLessonCompleteState();
-
-  const cleanLesson = CURRENT_LESSON ? String(CURRENT_LESSON.id).replace(/^L/i, '') : '1';
-  const cleanMod = String(modId).replace(/^M/i, '');
-  const itemCode = `${cleanLesson}${cleanMod}_done`;
-  const lessonTab = 'L' + cleanLesson;
-  const lessonTitle = CURRENT_LESSON ? CURRENT_LESSON.name : '';
-  const modCard = document.getElementById('mod-card-' + mIdx);
-  const modTitle = modCard ? modCard.querySelector('.mod-title').innerText : ('Module ' + modId);
-  const answerVal = checkbox.checked ? 'Done' : '';
-
-  SAVED_ANSWERS_MAP['code||' + itemCode] = answerVal;
-
-  try {
-    await fetch('/api/answers', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': 'Bearer ' + localStorage.getItem('token')
-      },
-      body: JSON.stringify({
-        lesson_tab: lessonTab,
-        module: modTitle,
-        lesson: lessonTitle,
-        item_code: itemCode,
-        title: `Module ${modId} Complete`,
-        is_paid_item: false,
-        question: `Module ${modId} Complete`,
-        answer: answerVal
-      })
-    });
-  } catch (err) {}
-}
-
-async function toggleLessonComplete(checkbox) {
-  updateLessonCompleteState();
-
-  const cleanLesson = CURRENT_LESSON ? String(CURRENT_LESSON.id).replace(/^L/i, '') : '1';
-  const itemCode = `L${cleanLesson}_done`;
-  const lessonTab = 'L' + cleanLesson;
-  const lessonTitle = CURRENT_LESSON ? CURRENT_LESSON.name : '';
-  const answerVal = checkbox.checked ? 'Done' : '';
-
-  SAVED_ANSWERS_MAP['code||' + itemCode] = answerVal;
-
-  try {
-    await fetch('/api/answers', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': 'Bearer ' + localStorage.getItem('token')
-      },
-      body: JSON.stringify({
-        lesson_tab: lessonTab,
-        module: 'Lesson Complete',
-        lesson: lessonTitle,
-        item_code: itemCode,
-        title: `Lesson ${CURRENT_LESSON ? CURRENT_LESSON.id : cleanLesson} Complete`,
-        is_paid_item: false,
-        question: `Lesson ${CURRENT_LESSON ? CURRENT_LESSON.id : cleanLesson} Complete`,
-        answer: answerVal
-      })
-    });
-  } catch (err) {}
-}
-
-function renderCmsBlock(item, mIdx, bIdx) {
-  const uid = `${mIdx}-${bIdx}`;
-  CURRENT_BLOCK_ITEMS[uid] = item;
-
-  const isPaidUser = userHasPaidAccess();
-  const isLocked = item.paid && !isPaidUser;
-  const paidBadge = item.paid ? `<span class="paid-pill">Paid</span>` : '';
-  const headingHtml = item.title
-    ? `<div class="cms-head-row"><h4 class="cms-title">${escapeHtml(item.title)}</h4>${paidBadge}</div>`
-    : (item.paid ? `<div class="cms-head-row">${paidBadge}</div>` : '');
-
-  if (item.type === 'text' || item.type === 'title') {
-    return `
-      <div class="cms-block">
-        ${headingHtml}
-        ${item.content ? `<div class="cms-text">${escapeHtml(item.content)}</div>` : ''}
-      </div>`;
-  }
-
-  if (item.type === 'bullets' || item.type === 'numbers') {
-    const tag = item.type === 'numbers' ? 'ol' : 'ul';
-    const parts = item.content.split('|').map(s => s.trim()).filter(Boolean);
-    return `
-      <div class="cms-block">
-        ${headingHtml}
-        <${tag} class="cms-list">${parts.map(p => `<li>${escapeHtml(p)}</li>`).join('')}</${tag}>
-      </div>`;
-  }
-
-  if (item.type === 'countdown') {
-    const parts = item.extra1.split('|').map(s => s.trim());
-    const btnLabel = parts[0] || 'Unlock Fast-Action Access';
-    const activeUrl = parts[1] || '';
-    const expiredUrl = parts[2] || '';
-
-    return `
-      <div class="cms-block">
-        ${isLocked ? `
-          ${headingHtml}
-          <div class="locked-notice">Paid Members Only — Upgrade your membership to access this timed offer.</div>
-        ` : `
-          <div class="countdown-card js-lesson-countdown"
-               data-deadline="${escapeHtml(item.extra2 || '60')}"
-               data-active-url="${escapeHtml(activeUrl)}"
-               data-expired-url="${escapeHtml(expiredUrl)}"
-               data-active-label="${escapeHtml(btnLabel)}">
-            <div class="countdown-top">
-              <h4 class="cms-title" style="margin:0;">${escapeHtml(item.title || 'Limited-Time Offer')}</h4>
-              <span class="countdown-pill">--:--</span>
-            </div>
-            ${item.content ? `<div class="cms-text">${escapeHtml(item.content)}</div>` : ''}
-            ${activeUrl ? `<div><a class="btn cta small js-cd-btn" href="${escapeHtml(activeUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(btnLabel)} &#8599;</a></div>` : ''}
-          </div>
-        `}
-      </div>`;
-  }
-
-  if (item.type === 'expandable') {
-    const bullets = item.content.split('|').map(s => s.trim()).filter(Boolean);
-    const imgUrl = formatDriveUrl(item.extra2);
-    return `
-      <div class="cms-block">
-        <div class="exp-box" id="exp-${uid}">
-          <div class="exp-head" onclick="document.getElementById('exp-${uid}').classList.toggle('open')">
-            <span>${escapeHtml(item.title || 'Details')} ${paidBadge}</span>
-            <span class="exp-arrow">&#9660;</span>
-          </div>
-          <div class="exp-body">
-            ${bullets.length ? `<ul class="cms-list">${bullets.map(b => `<li>${escapeHtml(b)}</li>`).join('')}</ul>` : ''}
-            ${imgUrl ? `<div class="cms-img-wrap"><img class="cms-img" src="${escapeHtml(imgUrl)}" alt="${escapeHtml(item.title)}"></div>` : ''}
-            ${item.extra1 ? `
-              <button type="button" class="nested-toggle" onclick="document.getElementById('nest-${uid}').classList.toggle('open')">+ More information</button>
-              <div class="nested-body" id="nest-${uid}">${escapeHtml(item.extra1)}</div>
-            ` : ''}
-          </div>
-        </div>
-      </div>`;
-  }
-
-  if (item.type === 'answer') {
-    const lessonTab = CURRENT_LESSON ? ('L' + String(CURRENT_LESSON.id).replace(/^L/i, '')) : 'Answers';
-    const modObj = CMS_ITEMS.find(x => x.lesson === CURRENT_LESSON?.id && x.module === item.module);
-    const modTitle = `Module ${item.module}: ${modObj?.name || ('Module ' + item.module)}`;
-    const qText = item.content || item.title;
-    const savedVal = SAVED_ANSWERS_MAP['code||' + item.itemCode]
-      || SAVED_ANSWERS_MAP[`${lessonTab}||${modTitle}||${qText}`]
-      || '';
-
-    return `
-      <div class="cms-block">
-        <div class="interactive-card">
-          ${headingHtml}
-          ${item.content ? `<div class="prompt-label" id="ans-q-${uid}">${escapeHtml(item.content)}</div>` : `<div class="hidden" id="ans-q-${uid}">${escapeHtml(item.title)}</div>`}
-          ${isLocked ? `
-            <div class="locked-notice">Paid Members Only — Upgrade your membership to submit answers and receive feedback.</div>
-          ` : `
-            <textarea class="answer-input" id="ans-in-${uid}" placeholder="${escapeHtml(item.extra1 || 'Write your answer here...')}">${escapeHtml(savedVal)}</textarea>
-            <div class="action-row">
-              <button class="btn cta small" id="ans-btn-${uid}" onclick="submitLessonAnswer(${mIdx}, ${bIdx})">Submit Answer</button>
-              <span class="action-status" id="ans-st-${uid}" style="color: var(--green);">${savedVal ? 'Saved to your workbook!' : ''}</span>
-            </div>
-          `}
-        </div>
-      </div>`;
-  }
-
-  if (item.type === 'prompt') {
-    const lessonTab = CURRENT_LESSON ? ('L' + String(CURRENT_LESSON.id).replace(/^L/i, '')) : 'Answers';
-    const modObj = CMS_ITEMS.find(x => x.lesson === CURRENT_LESSON?.id && x.module === item.module);
-    const modTitle = `Module ${item.module}: ${modObj?.name || ('Module ' + item.module)}`;
-    const qText = item.content || item.title;
-    const savedVal = SAVED_ANSWERS_MAP['code||' + item.itemCode]
-      || SAVED_ANSWERS_MAP[`${lessonTab}||${modTitle}||${qText}`]
-      || '';
-
-    const maxRuns = isPaidUser ? 6 : 3;
-    const copyIconSvg = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>`;
-
-    if (isLocked) {
-      return `
-        <div class="cms-block">
-          <div class="interactive-card">
-            <div class="exp-box locked">
-              <div class="exp-head" title="Paid Members Only">
-                <span>&#128274; ${escapeHtml(item.title || 'AI Prompt Exercise')} ${paidBadge}</span>
-                <span class="exp-arrow">&#128274;</span>
-              </div>
-            </div>
-            <div class="locked-notice">Paid Members Only — Upgrade on this site to expand the full prompt, run the built-in AI Coach, and save your answers to your workbook.</div>
-          </div>
-        </div>`;
-    }
-
-    return `
-      <div class="cms-block">
-        <div class="interactive-card">
-          <div class="exp-box" id="prompt-exp-${uid}">
-            <div class="exp-head" onclick="document.getElementById('prompt-exp-${uid}').classList.toggle('open')">
-              <span>${escapeHtml(item.title || 'View Full AI Prompt')} ${paidBadge}</span>
-              <span class="exp-arrow">&#9660;</span>
-            </div>
-            <div class="exp-body">
-              <div class="prompt-copy-text" id="ans-q-${uid}">${escapeHtml(qText)}</div>
-              <div class="prompt-copy-bar">
-                <button type="button" class="copy-icon-btn" onclick="copyPromptText('${uid}', this)">
-                  ${copyIconSvg}
-                  <span>Copy Prompt</span>
-                </button>
-              </div>
-            </div>
-          </div>
-
-          <div class="ai-coach-box" id="ai-box-${uid}">
-            <div class="ai-coach-head">
-              <span class="ai-coach-label">
-                &#10024; Built-In AI Coach
-                <span class="ai-runs-pill" id="ai-runs-${uid}">0 / ${maxRuns} runs</span>
-              </span>
-              <div style="display:flex; gap:8px; flex-wrap:wrap;">
-                <button type="button" class="copy-icon-btn hidden" id="ai-copy-chat-${uid}" onclick="copyFullAiChat('${uid}', this)">
-                  ${copyIconSvg}
-                  <span>Copy Full Chat</span>
-                </button>
-                <button type="button" class="btn cta small" id="ai-run-${uid}" onclick="runPromptWithAiCoach('${uid}')">&#9654; Run Prompt with AI Coach</button>
-              </div>
-            </div>
-            <div class="ai-chat-thread hidden" id="ai-chat-${uid}"></div>
-            <div class="ai-followup-row hidden" id="ai-follow-row-${uid}">
-              <input type="text" class="ai-followup-input" id="ai-follow-in-${uid}" placeholder="Reply to refine with AI Coach (e.g., 'Make this warmer' or paste your notes)..." onkeydown="if(event.key==='Enter'){event.preventDefault();sendAiCoachFollowup('${uid}');}">
-              <button type="button" class="btn primary small" id="ai-follow-btn-${uid}" onclick="sendAiCoachFollowup('${uid}')">Send</button>
-            </div>
-            <div class="action-status" id="ai-st-${uid}" style="color: var(--red); margin-top:6px;"></div>
-          </div>
-
-          <div class="answer-box-label">Your Final Refined Answer (Saved to Workbook):</div>
-          <textarea class="answer-input" id="ans-in-${uid}" placeholder="${escapeHtml(item.extra1 || 'Paste or refine your final answer here...')}">${escapeHtml(savedVal)}</textarea>
-          <div class="action-row">
-            <button class="btn cta small" id="ans-btn-${uid}" onclick="submitLessonAnswer(${mIdx}, ${bIdx})">Submit Answer</button>
-            <span class="action-status" id="ans-st-${uid}" style="color: var(--green);">${savedVal ? 'Saved to your workbook!' : ''}</span>
-          </div>
-        </div>
-      </div>`;
-  }
-
-  if (item.type === 'poll') {
-    const opts = item.extra1.split('|').map(s => s.trim()).filter(Boolean);
-    const isMulti = item.extra2.toLowerCase() === 'multi';
-    const inputType = isMulti ? 'checkbox' : 'radio';
-
-    const lessonTab = CURRENT_LESSON ? ('L' + String(CURRENT_LESSON.id).replace(/^L/i, '')) : 'Answers';
-    const modObj = CMS_ITEMS.find(x => x.lesson === CURRENT_LESSON?.id && x.module === item.module);
-    const modTitle = `Module ${item.module}: ${modObj?.name || ('Module ' + item.module)}`;
-    const qText = '[Poll] ' + (item.title || item.content || 'Poll');
-    const savedPollStr = SAVED_ANSWERS_MAP['code||' + item.itemCode]
-      || SAVED_ANSWERS_MAP[`${lessonTab}||${modTitle}||${qText}`]
-      || '';
-    const savedChoices = savedPollStr ? savedPollStr.split(',').map(s => s.trim()) : [];
-
-    return `
-      <div class="cms-block">
-        <div class="interactive-card">
-          ${headingHtml}
-          ${item.content ? `<div class="prompt-label">${escapeHtml(item.content)}</div>` : ''}
-          <div class="hidden" id="poll-q-${uid}">${escapeHtml(item.title || item.content || 'Poll')}</div>
-          ${isLocked ? `
-            <div class="locked-notice">Paid Members Only — Upgrade your membership to participate in polls.</div>
-          ` : `
-            <div class="poll-opts" id="poll-opts-${uid}">
-              ${opts.map(opt => `
-                <label class="poll-opt">
-                  <input type="${inputType}" name="poll-${uid}" value="${escapeHtml(opt)}" ${savedChoices.includes(opt) ? 'checked' : ''}>
-                  <span>${escapeHtml(opt)}</span>
-                </label>
-              `).join('')}
-            </div>
-            <div class="action-row">
-              <button class="btn cta small" id="poll-btn-${uid}" onclick="submitPollVote(${mIdx}, ${bIdx})">Submit Vote</button>
-              <span class="action-status" id="poll-st-${uid}" style="color: var(--green);">${savedChoices.length ? 'Vote recorded!' : ''}</span>
-            </div>
-          `}
-        </div>
-      </div>`;
-  }
-
-  if (item.type === 'link') {
-    const btnLabel = item.extra1 || 'Open Link';
-    return `
-      <div class="cms-block">
-        ${headingHtml}
-        ${isLocked ? `
-          <div class="locked-notice">Paid Members Only — Upgrade your membership to unlock this resource.</div>
-        ` : (item.content ? `
-          <a class="btn cta small" href="${escapeHtml(item.content)}" target="_blank" rel="noopener noreferrer">${escapeHtml(btnLabel)} &#8599;</a>
-        ` : '')}
-      </div>`;
-  }
-
-  if (item.type === 'image') {
-    const imgUrl = formatDriveUrl(item.extra2 || item.content);
-    return `
-      <div class="cms-block">
-        ${headingHtml}
-        ${item.content && item.extra2 ? `<div class="cms-text">${escapeHtml(item.content)}</div>` : ''}
-        ${imgUrl ? `
-          <div class="cms-img-wrap">
-            <img class="cms-img" src="${escapeHtml(imgUrl)}" alt="${escapeHtml(item.title || 'Lesson Image')}">
-            ${item.extra1 ? `<div class="cms-caption">${escapeHtml(item.extra1)}</div>` : ''}
-          </div>
-        ` : ''}
-      </div>`;
-  }
-
-  return '';
-}
-
-function toggleModule(mIdx) {
-  const card = document.getElementById('mod-card-' + mIdx);
-  if (card) card.classList.toggle('open');
-}
-
-// ============================================================================
-// 1-CLICK COPY PROMPT & BUILT-IN AI COACH HELPERS
-// ============================================================================
-window.AI_COACH_THREADS = window.AI_COACH_THREADS || {};
-
-function copyPromptText(uid, btnEl) {
-  const qEl = document.getElementById('ans-q-' + uid);
-  const text = qEl ? qEl.innerText.trim() : '';
-  if (!text) return;
-  copyTextWithFeedback(text, btnEl, 'Copy Prompt', 'Copied!');
-}
-
-function copyFullAiChat(uid, btnEl) {
-  const thread = window.AI_COACH_THREADS[uid] || [];
-  if (thread.length === 0) return;
-  const formatted = thread
-    .map(m => `${m.role === 'assistant' ? 'AI Coach' : 'Me'}:\n${m.text}`)
-    .join('\n\n---\n\n');
-  copyTextWithFeedback(formatted, btnEl, 'Copy Full Chat', 'Chat Copied!');
-}
-
-function copyTextWithFeedback(text, btnEl, defaultLabel, copiedLabel) {
-  const markCopied = () => {
-    const labelSpan = btnEl ? btnEl.querySelector('span') : null;
-    if (btnEl) btnEl.classList.add('copied');
-    if (labelSpan) labelSpan.innerText = copiedLabel;
-    setTimeout(() => {
-      if (btnEl) btnEl.classList.remove('copied');
-      if (labelSpan) labelSpan.innerText = defaultLabel;
-    }, 2000);
-  };
-
-  if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(text).then(markCopied).catch(() => {
-      fallbackCopyText(text);
-      markCopied();
-    });
-  } else {
-    fallbackCopyText(text);
-    markCopied();
-  }
-}
-
-function fallbackCopyText(text) {
-  const ta = document.createElement('textarea');
-  ta.value = text;
-  ta.style.position = 'fixed';
-  ta.style.opacity = '0';
-  document.body.appendChild(ta);
-  ta.select();
-  try { document.execCommand('copy'); } catch (_) {}
-  document.body.removeChild(ta);
-}
-
-function renderAiCoachThread(uid, isFinalRun = false) {
-  const thread = window.AI_COACH_THREADS[uid] || [];
-  const chatEl = document.getElementById('ai-chat-' + uid);
-  const followRow = document.getElementById('ai-follow-row-' + uid);
-  const copyChatBtn = document.getElementById('ai-copy-chat-' + uid);
-  const runBtn = document.getElementById('ai-run-' + uid);
-  if (!chatEl) return;
-
-  if (thread.length === 0) {
-    chatEl.classList.add('hidden');
-    if (followRow) followRow.classList.add('hidden');
-    if (copyChatBtn) copyChatBtn.classList.add('hidden');
-    return;
-  }
-
-  chatEl.classList.remove('hidden');
-  if (copyChatBtn) copyChatBtn.classList.remove('hidden');
-  if (followRow) {
-    if (isFinalRun) followRow.classList.add('hidden');
-    else followRow.classList.remove('hidden');
-  }
-  if (runBtn && isFinalRun) {
-    runBtn.classList.add('hidden');
-  }
-
-  chatEl.innerHTML = thread.map((msg, idx) => {
-    if (msg.role === 'user') {
-      return `<div class="ai-msg user">${escapeHtml(msg.text)}</div>`;
-    }
-    return `
-      <div class="ai-msg assistant">
-        <div>${escapeHtml(msg.text)}</div>
-        <div class="ai-msg-actions">
-          <button type="button" class="copy-icon-btn" onclick="copyAiReplyToAnswer('${uid}', ${idx}, this)">
-            <span>&#8595; Copy to My Answer Box</span>
-          </button>
-        </div>
-      </div>
-    `;
-  }).join('');
-
-  chatEl.scrollTop = chatEl.scrollHeight;
-}
-
-function copyAiReplyToAnswer(uid, msgIdx, btnEl) {
-  const thread = window.AI_COACH_THREADS[uid] || [];
-  const msg = thread[msgIdx];
-  const ansInput = document.getElementById('ans-in-' + uid);
-  if (!msg || !ansInput) return;
-
-  ansInput.value = msg.text;
-  ansInput.focus();
-  ansInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
-
-  if (btnEl) {
-    const span = btnEl.querySelector('span');
-    btnEl.classList.add('copied');
-    if (span) span.innerText = 'Copied to Answer Box!';
-    setTimeout(() => {
-      btnEl.classList.remove('copied');
-      if (span) span.innerText = '↓ Copy to My Answer Box';
-    }, 2000);
-  }
-}
-
-async function runPromptWithAiCoach(uid) {
-  const qEl = document.getElementById('ans-q-' + uid);
-  const promptText = qEl ? qEl.innerText.trim() : '';
-  if (!promptText) return;
-
-  window.AI_COACH_THREADS[uid] = [];
-  await callAiCoachApi(uid, promptText);
-}
-
-async function sendAiCoachFollowup(uid) {
-  const input = document.getElementById('ai-follow-in-' + uid);
-  const text = (input ? input.value : '').trim();
-  if (!text) return;
-  input.value = '';
-  await callAiCoachApi(uid, text);
-}
-
-async function callAiCoachApi(uid, userText) {
-  const statusEl = document.getElementById('ai-st-' + uid);
-  const runBtn = document.getElementById('ai-run-' + uid);
-  const followBtn = document.getElementById('ai-follow-btn-' + uid);
-  const runsPill = document.getElementById('ai-runs-' + uid);
-  const item = CURRENT_BLOCK_ITEMS[uid] || {};
-
-  if (statusEl) statusEl.innerText = '';
-  window.AI_COACH_THREADS[uid] = window.AI_COACH_THREADS[uid] || [];
-  window.AI_COACH_THREADS[uid].push({ role: 'user', text: userText });
-  renderAiCoachThread(uid, false);
-
-  if (runBtn) { runBtn.disabled = true; runBtn.innerText = 'Thinking...'; }
-  if (followBtn) { followBtn.disabled = true; followBtn.innerText = '...'; }
-
-  const modObj = CMS_ITEMS.find(x => x.lesson === CURRENT_LESSON?.id && x.module === item.module);
-  const contextStr = [
-    CURRENT_LESSON ? `Lesson ${CURRENT_LESSON.id}: ${CURRENT_LESSON.name}` : '',
-    modObj ? `Module ${item.module}: ${modObj.name}` : '',
-    item.title ? `Exercise: ${item.title}` : ''
-  ].filter(Boolean).join(' | ');
-
-  try {
-    const res = await fetch('/api/ai-coach', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': 'Bearer ' + localStorage.getItem('token')
-      },
-      body: JSON.stringify({
-        is_paid_item: Boolean(item.paid),
-        module_context: contextStr,
-        messages: window.AI_COACH_THREADS[uid]
-      })
-    });
-    const data = await res.json();
-    if (res.ok && data.ok) {
-      window.AI_COACH_THREADS[uid].push({ role: 'assistant', text: data.reply || '' });
-      const maxRuns = data.max_runs || (userHasPaidAccess() ? 6 : 3);
-      const runsUsed = data.runs_used || window.AI_COACH_THREADS[uid].filter(m => m.role === 'user').length;
-      if (runsPill) runsPill.innerText = `${runsUsed} / ${maxRuns} runs`;
-      renderAiCoachThread(uid, Boolean(data.is_final_run || runsUsed >= maxRuns));
-    } else {
-      window.AI_COACH_THREADS[uid].pop();
-      renderAiCoachThread(uid, res.status === 429);
-      if (statusEl) {
-        statusEl.innerText = data.error || 'Could not reach AI Coach.';
-      }
-    }
-  } catch (err) {
-    window.AI_COACH_THREADS[uid].pop();
-    renderAiCoachThread(uid, false);
-    if (statusEl) statusEl.innerText = 'Network error connecting to AI Coach.';
-  }
-
-  if (runBtn) { runBtn.disabled = false; runBtn.innerText = '▶ Run Prompt with AI Coach'; }
-  if (followBtn) { followBtn.disabled = false; followBtn.innerText = 'Send'; }
-}
-
-async function submitLessonAnswer(mIdx, bIdx) {
-  const uid = `${mIdx}-${bIdx}`;
-  const item = CURRENT_BLOCK_ITEMS[uid] || {};
-  const input = document.getElementById('ans-in-' + uid);
-  const statusEl = document.getElementById('ans-st-' + uid);
-  const btn = document.getElementById('ans-btn-' + uid);
-  const qEl = document.getElementById('ans-q-' + uid);
-  const modCard = document.getElementById('mod-card-' + mIdx);
-
-  const answerText = (input ? input.value : '').trim();
-  if (!answerText) {
-    statusEl.style.color = 'var(--red)';
-    statusEl.innerText = 'Please enter an answer first.';
-    return;
-  }
-
-  btn.disabled = true;
-  btn.innerText = 'Saving...';
-  statusEl.innerText = '';
-
-  const modTitle = modCard ? modCard.querySelector('.mod-title').innerText : '';
-  const questionText = qEl ? qEl.innerText : '';
-  const lessonTab = CURRENT_LESSON ? ('L' + String(CURRENT_LESSON.id).replace(/^L/i, '')) : 'Answers';
-  const lessonTitle = CURRENT_LESSON ? CURRENT_LESSON.name : '';
-  const itemCode = item.itemCode || '';
-  const itemTitle = item.title || questionText;
-  const isPaidItem = Boolean(item.paid);
-
-  try {
-    const res = await fetch('/api/answers', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': 'Bearer ' + localStorage.getItem('token')
-      },
-      body: JSON.stringify({
-        lesson_tab: lessonTab,
-        module: modTitle,
-        lesson: lessonTitle,
-        item_code: itemCode,
-        title: itemTitle,
-        is_paid_item: isPaidItem,
-        question: questionText,
-        answer: answerText
-      })
-    });
-    const data = await res.json();
-    if (res.ok && data.ok) {
-      if (itemCode) SAVED_ANSWERS_MAP['code||' + itemCode] = answerText;
-      statusEl.style.color = 'var(--green)';
-      statusEl.innerText = 'Saved to your workbook!';
-    } else {
-      statusEl.style.color = 'var(--red)';
-      statusEl.innerText = data.error || 'Could not save answer.';
-    }
-  } catch (err) {
-    statusEl.style.color = 'var(--red)';
-    statusEl.innerText = 'Network error saving answer.';
-  }
-
-  btn.disabled = false;
-  btn.innerText = 'Submit Answer';
-}
-
-async function submitPollVote(mIdx, bIdx) {
-  const uid = `${mIdx}-${bIdx}`;
-  const item = CURRENT_BLOCK_ITEMS[uid] || {};
-  const statusEl = document.getElementById('poll-st-' + uid);
-  const btn = document.getElementById('poll-btn-' + uid);
-  const qEl = document.getElementById('poll-q-' + uid);
-  const modCard = document.getElementById('mod-card-' + mIdx);
-
-  const checked = Array.from(document.querySelectorAll(`input[name="poll-${uid}"]:checked`)).map(el => el.value);
-  if (checked.length === 0) {
-    statusEl.style.color = 'var(--red)';
-    statusEl.innerText = 'Please select at least one option.';
-    return;
-  }
-
-  btn.disabled = true;
-  btn.innerText = 'Submitting...';
-  statusEl.innerText = '';
-
-  const modTitle = modCard ? modCard.querySelector('.mod-title').innerText : '';
-  const questionText = '[Poll] ' + (qEl ? qEl.innerText : '');
-  const lessonTab = CURRENT_LESSON ? ('L' + String(CURRENT_LESSON.id).replace(/^L/i, '')) : 'Answers';
-  const lessonTitle = CURRENT_LESSON ? CURRENT_LESSON.name : '';
-  const itemCode = item.itemCode || '';
-  const itemTitle = item.title ? ('[Poll] ' + item.title) : questionText;
-  const isPaidItem = Boolean(item.paid);
-  const answerText = checked.join(', ');
-
-  try {
-    const res = await fetch('/api/answers', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': 'Bearer ' + localStorage.getItem('token')
-      },
-      body: JSON.stringify({
-        lesson_tab: lessonTab,
-        module: modTitle,
-        lesson: lessonTitle,
-        item_code: itemCode,
-        title: itemTitle,
-        is_paid_item: isPaidItem,
-        question: questionText,
-        answer: answerText
-      })
-    });
-    const data = await res.json();
-    if (res.ok && data.ok) {
-      if (itemCode) SAVED_ANSWERS_MAP['code||' + itemCode] = answerText;
-      statusEl.style.color = 'var(--green)';
-      statusEl.innerText = 'Vote recorded!';
-    } else {
-      statusEl.style.color = 'var(--red)';
-      statusEl.innerText = data.error || 'Could not submit vote.';
-    }
-  } catch (err) {
-    statusEl.style.color = 'var(--red)';
-    statusEl.innerText = 'Network error.';
-  }
-
-  btn.disabled = false;
-  btn.innerText = 'Submit Vote';
-}
-
-async function renderCommunity() {
-  const host = document.getElementById('posts-host');
-  const token = localStorage.getItem('token');
-  if (!token) { host.innerHTML = '<p class="community-sub" style="margin-top: 10px;">Please log in to join discussions.</p>'; return; }
-  try {
-    const r = await fetch('/api/posts', { headers: { 'Authorization': 'Bearer ' + token } });
-    const posts = await r.json();
-    host.innerHTML = posts.map(p => `
-      <div class="post">
-        <div class="post-head"><span class="post-name">${escapeHtml(p.user_name)}</span><span class="post-date">${(p.created_at || '').slice(0, 10)}</span></div>
-        <div>${escapeHtml(p.content)}</div>
-      </div>`).join('');
-  } catch (e) {}
-}
-
-async function submitPost() {
-  const input = document.getElementById('post-input');
-  const val = input.value.trim();
-  if (!val) return;
-  await fetch('/api/posts', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + localStorage.getItem('token') },
-    body: JSON.stringify({ content: val })
-  });
-  input.value = '';
-  renderCommunity();
-}
-
-async function login() {
-  const errEl = document.getElementById('login-error');
-  errEl.innerText = '';
-  const email = document.getElementById('login-email').value.trim();
-  const password = document.getElementById('login-password').value;
-
-  try {
-    const r = await fetch('/api/login', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, password })
-    });
-    const data = await r.json();
-    if (data.token) {
-      localStorage.setItem('token', data.token);
-      localStorage.setItem('user_name', data.name);
-      localStorage.setItem('user_email', data.email);
-      localStorage.setItem('member_number', data.member_number || '1');
-      localStorage.setItem('user_status', data.status || 'Approved');
-      localStorage.setItem('is_admin', data.is_admin ? '1' : '0');
-      localStorage.setItem('is_paid', data.is_paid ? '1' : '0');
-      if (data.created_at) localStorage.setItem('user_created_at', data.created_at);
-      showHome();
-      if (data.show_welcome) maybeShowWelcomeModal(data.email, data.name);
-    } else {
-      errEl.innerText = data.error || 'Login failed.';
-    }
-  } catch (e) {
-    errEl.innerText = 'Login connection error.';
-  }
-}
-
-async function signup() {
-  const errEl = document.getElementById('signup-error');
-  errEl.innerText = '';
-  const name = document.getElementById('signup-name').value.trim();
-  const email = document.getElementById('signup-email').value.trim();
-  const password = document.getElementById('signup-password').value;
-
-  if (!name || !email || !password) {
-    errEl.innerText = 'Please fill out all fields.';
-    return;
-  }
-
-  try {
-    const r = await fetch('/api/signup', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name, email, password })
-    });
-    const data = await r.json();
-    if (data.token) {
-      localStorage.setItem('token', data.token);
-      localStorage.setItem('user_name', data.name);
-      localStorage.setItem('user_email', data.email);
-      localStorage.setItem('member_number', data.member_number || '1');
-      localStorage.setItem('user_status', data.status || 'Pending');
-      localStorage.setItem('is_admin', data.is_admin ? '1' : '0');
-      localStorage.setItem('is_paid', data.is_paid ? '1' : '0');
-      if (data.created_at) localStorage.setItem('user_created_at', data.created_at);
-      showHome();
-      maybeShowWelcomeModal(data.email, data.name);
-    } else {
-      errEl.innerText = data.error || 'Sign-up failed.';
-    }
-  } catch (e) {
-    errEl.innerText = 'Sign-up error.';
-  }
-}
-
-async function changePassword() {
-  const errEl = document.getElementById('cp-error');
-  errEl.innerText = '';
-  const newName = document.getElementById('cp-name').value.trim();
-  const currentPassword = document.getElementById('cp-current').value.trim();
-  const newPassword = document.getElementById('cp-new').value.trim();
-  const confirmNewPassword = document.getElementById('cp-new-confirm').value.trim();
-
-  if (!newName && !newPassword && !confirmNewPassword) {
-    errEl.innerText = 'Enter a new name, a new password, or both.';
-    return;
-  }
-  if (!currentPassword) {
-    errEl.innerText = 'Please enter your current password.';
-    return;
-  }
-  if ((newPassword || confirmNewPassword) && newPassword !== confirmNewPassword) {
-    errEl.innerText = 'New passwords do not match.';
-    return;
-  }
-  if (newPassword && newPassword.length < 8) {
-    errEl.innerText = 'New password must be 8+ characters.';
-    return;
-  }
-
-  try {
-    const res = await fetch('/api/change-password', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': 'Bearer ' + (localStorage.getItem('token') || '')
-      },
-      body: JSON.stringify({ currentPassword, newPassword, newName })
-    });
-    const data = await res.json();
-    if (res.ok && data.success) {
-      if (data.name) localStorage.setItem('user_name', data.name);
-      alert('Updated successfully!');
-      document.getElementById('change-password-modal').classList.add('hidden');
-      document.getElementById('cp-name').value = '';
-      document.getElementById('cp-current').value = '';
-      document.getElementById('cp-new').value = '';
-      document.getElementById('cp-new-confirm').value = '';
-      renderHeader();
-    } else {
-      errEl.innerText = data.error || 'Failed to update.';
-    }
-  } catch (e) {
-    errEl.innerText = 'Network error.';
-  }
-}
-
-async function requestReset() {
-  const statusEl = document.getElementById('forgot-error');
-  const email = document.getElementById('forgot-email').value.trim();
-  if (!email) { statusEl.innerText = 'Please enter your email.'; return; }
-  await fetch('/api/forgot-password', {
+async function triggerAmsMemberSync(db, tenant) {
+  if (!tenant.apps_script_url || !tenant.ams_sheet_url) return;
+  const usersRes = await db
+    .prepare(
+      `SELECT u.member_number, u.name, u.email, u.status,
+        CASE
+          WHEN u.is_admin = 1 OR u.member_number = '1' THEN 1
+          WHEN sa.is_paid IS NOT NULL THEN sa.is_paid
+          WHEN (SELECT COUNT(*) FROM site_access sa2 WHERE sa2.user_id = u.id) = 0 THEN u.is_paid
+          ELSE 0
+        END AS is_paid,
+        u.is_admin, u.session_count, u.click_count, u.created_at, u.last_seen,
+        (SELECT COUNT(*) FROM posts p WHERE p.user_id = u.id) AS post_count,
+        (SELECT COUNT(DISTINCT lesson_tab) FROM answers a WHERE a.user_id = u.id) AS lessons_done,
+        (SELECT COUNT(DISTINCT module) FROM answers a WHERE a.user_id = u.id AND a.module != '') AS modules_done
+       FROM users u
+       LEFT JOIN site_access sa ON sa.user_id = u.id AND lower(sa.domain) = lower(?)
+       ORDER BY CAST(u.member_number AS INTEGER) ASC, u.id ASC`
+    )
+    .bind(tenant.domain)
+    .all();
+
+  await fetch(tenant.apps_script_url, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email })
-  });
-  statusEl.innerText = 'If registered, a reset link will be sent.';
+    body: JSON.stringify({
+      action: 'sync_members',
+      sheetUrl: tenant.ams_sheet_url,
+      sheetId: extractSheetId(tenant.ams_sheet_url),
+      members: usersRes.results || [],
+    }),
+  }).catch(() => {});
 }
 
-function escapeHtml(s) {
-  return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-}
-
-let pendingClicks = 0;
-
-document.addEventListener('click', () => {
-  if (localStorage.getItem('token')) {
-    pendingClicks++;
-  }
-}, { passive: true });
-
-function flushActivity(useBeacon = false) {
-  const token = localStorage.getItem('token');
-  if (!token) return;
-
-  if (pendingClicks > 0) {
-    const batch = pendingClicks;
-    pendingClicks = 0;
-    const payload = JSON.stringify({ token, clicks: batch });
-
-    if (useBeacon && navigator.sendBeacon) {
-      navigator.sendBeacon('/api/activity', new Blob([payload], { type: 'application/json' }));
-    } else {
-      fetch('/api/activity', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
-        body: payload,
-        keepalive: true
-      }).catch(() => { pendingClicks += batch; });
+export default {
+  async fetch(request, env, ctx) {
+    if (request.method === 'OPTIONS') {
+      return jsonResponse({ ok: true }, 204);
     }
-  } else if (!useBeacon) {
-    fetch('/api/heartbeat', { headers: { 'Authorization': 'Bearer ' + token } }).catch(() => {});
-  }
-}
 
-setInterval(() => flushActivity(false), 60000);
-window.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'hidden') flushActivity(true);
-});
+    const url = new URL(request.url);
+    const path = url.pathname;
 
-(async function init() {
-  await applySettings();
-  showHome();
-})();
-</script>
-</body>
-</html>
+    if (!path.startsWith('/api/')) {
+      return env.ASSETS.fetch(request);
+    }
+
+    try {
+      const tenant = await getTenantConfig(url.hostname, env);
+      if (!tenant) {
+        return jsonResponse({ error: 'Tenant configuration not found for ' + url.hostname }, 404);
+      }
+
+      const db = env[tenant.db_binding];
+      if (!db) {
+        return jsonResponse({ error: `D1 binding "${tenant.db_binding}" is not configured on Worker.` }, 500);
+      }
+
+      await ensureSchema(db);
+
+      // 1. GET /api/config
+      if (path === '/api/config' && request.method === 'GET') {
+        const dbRows = await db.prepare('SELECT key, value FROM settings').all();
+        const dbSettings = {};
+        for (const row of dbRows.results || []) {
+          dbSettings[row.key] = row.value;
+        }
+
+        const mergedSettings = {
+          site_name: dbSettings.site_name || tenant.settings.site_name || 'Platform',
+          tagline: dbSettings.tagline || tenant.settings.tagline || '',
+          hero_title: dbSettings.hero_title || tenant.settings.hero_title || 'Your Legacy, Scaled by Design.',
+          hero_points: dbSettings.hero_points || tenant.settings.hero_points || '',
+          assets_folder_url: dbSettings.assets_folder_url || tenant.settings.assets_folder_url || '',
+          logo_url: dbSettings.logo_url || tenant.settings.logo_url || '',
+          favicon_url: dbSettings.favicon_url || tenant.settings.favicon_url || '',
+          primary_color: dbSettings.primary_color || tenant.settings.primary_color || '#0B2545',
+          accent_color: dbSettings.accent_color || tenant.settings.accent_color || '#D4AF37',
+          bg_color: dbSettings.bg_color || tenant.settings.bg_color || '#F8F9FA',
+          support_email: dbSettings.support_email || tenant.settings.support_email || '',
+          email_signing_name: dbSettings.email_signing_name || tenant.settings.email_signing_name || '',
+          other_course_1_name: dbSettings.other_course_1_name || '',
+          other_course_1_url: dbSettings.other_course_1_url || '',
+          other_course_2_name: dbSettings.other_course_2_name || '',
+          other_course_2_url: dbSettings.other_course_2_url || '',
+          other_course_3_name: dbSettings.other_course_3_name || '',
+          other_course_3_url: dbSettings.other_course_3_url || '',
+          offer_1_enabled: dbSettings.offer_1_enabled || '0',
+          offer_1_title: dbSettings.offer_1_title || '',
+          offer_1_subtitle: dbSettings.offer_1_subtitle || '',
+          offer_1_bullets: dbSettings.offer_1_bullets || '',
+          offer_1_timer_mins: dbSettings.offer_1_timer_mins || '60',
+          offer_1_fast_price: dbSettings.offer_1_fast_price || '',
+          offer_1_fast_url: dbSettings.offer_1_fast_url || '',
+          offer_1_reg_price: dbSettings.offer_1_reg_price || '',
+          offer_1_reg_url: dbSettings.offer_1_reg_url || '',
+          offer_1_secret: dbSettings.offer_1_secret || '',
+          offer_2_enabled: dbSettings.offer_2_enabled || '0',
+          offer_2_title: dbSettings.offer_2_title || '',
+          offer_2_subtitle: dbSettings.offer_2_subtitle || '',
+          offer_2_bullets: dbSettings.offer_2_bullets || '',
+          offer_2_timer_mins: dbSettings.offer_2_timer_mins || '60',
+          offer_2_fast_price: dbSettings.offer_2_fast_price || '',
+          offer_2_fast_url: dbSettings.offer_2_fast_url || '',
+          offer_2_reg_price: dbSettings.offer_2_reg_price || '',
+          offer_2_reg_url: dbSettings.offer_2_reg_url || '',
+          offer_2_secret: dbSettings.offer_2_secret || '',
+        };
+
+        return jsonResponse({
+          domain: tenant.domain,
+          db_binding: tenant.db_binding,
+          cms_csv_url: tenant.cms_csv_url,
+          settings: mergedSettings,
+        });
+      }
+
+      // 1b. GET /api/me
+      if (path === '/api/me' && request.method === 'GET') {
+        const user = await getAuthUser(request, db);
+        if (!user) return jsonResponse({ authenticated: false }, 200);
+        const isAdminFlag = Number(user.is_admin) === 1 || String(user.member_number) === '1' ? 1 : 0;
+        const isPaidFlag = await getEffectiveIsPaid(db, user, tenant.domain);
+        return jsonResponse({
+          authenticated: true,
+          id: user.id,
+          member_number: user.member_number || String(user.id),
+          name: user.name,
+          email: user.email,
+          status: user.status || 'Approved',
+          is_paid: isPaidFlag,
+          is_admin: isAdminFlag,
+          created_at: user.created_at || new Date().toISOString(),
+        });
+      }
+
+      // 2. POST /api/signup
+      if (path === '/api/signup' && request.method === 'POST') {
+        const body = await request.json();
+        const name = (body.name || '').trim();
+        const email = (body.email || '').trim().toLowerCase();
+        const password = (body.password || '').trim();
+
+        if (!name || !email || !password) {
+          return jsonResponse({ error: 'Name, email, and password are required.' }, 400);
+        }
+
+        const existing = await db.prepare('SELECT id FROM users WHERE lower(email) = ?').bind(email).first();
+        if (existing) {
+          return jsonResponse({ error: 'An account with this email already exists.' }, 409);
+        }
+
+        const nextNum = await getNextMemberNumber(db);
+        const isFirstUser = nextNum === '1';
+        const status = isFirstUser ? 'Approved' : 'Pending';
+        const isAdmin = isFirstUser ? 1 : 0;
+        const isPaid = isFirstUser ? 1 : 0;
+        const googleVerified = /@(gmail|googlemail)\.com$/i.test(email) ? 1 : 0;
+        const token = generateToken();
+        const nowIso = new Date().toISOString();
+
+        const insertRes = await db
+          .prepare(
+            `INSERT INTO users (member_number, name, email, password, status, is_admin, is_paid, google_verified, auth_token, session_count, click_count, last_active_at, created_at, last_seen)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 0, ?, ?, ?)`
+          )
+          .bind(nextNum, name, email, password, status, isAdmin, isPaid, googleVerified, token, nowIso, nowIso, nowIso)
+          .run();
+
+        const newUserId = insertRes?.meta?.last_row_id;
+        if (newUserId) {
+          await db
+            .prepare(
+              `INSERT INTO site_access (user_id, domain, is_paid, updated_at)
+               VALUES (?, ?, ?, datetime('now'))
+               ON CONFLICT(user_id, domain) DO UPDATE SET is_paid = excluded.is_paid, updated_at = excluded.updated_at`
+            )
+            .bind(newUserId, tenant.domain, isPaid)
+            .run();
+        }
+
+        if (isFirstUser && email !== 'drwarren@cict.co') {
+          const drWarrenToken = generateToken();
+          const drWarrenPw = (env.DRWARREN_DEFAULT_PASSWORD || 'drwarren@cict.co').trim();
+          await db
+            .prepare(
+              `INSERT OR IGNORE INTO users (member_number, name, email, password, status, is_admin, is_paid, google_verified, auth_token, session_count, click_count, last_active_at, created_at, last_seen)
+               VALUES ('2', 'DrWarren', 'drwarren@cict.co', ?, 'Approved', 1, 1, 1, ?, 0, 0, ?, ?, ?)`
+            )
+            .bind(drWarrenPw, drWarrenToken, nowIso, nowIso, nowIso)
+            .run();
+        }
+
+        return jsonResponse({
+          token,
+          name,
+          email,
+          member_number: nextNum,
+          status,
+          is_admin: isAdmin,
+          is_paid: isPaid,
+          created_at: nowIso,
+        });
+      }
+
+      // 2b. POST /api/auto-enroll
+      if (path === '/api/auto-enroll' && request.method === 'POST') {
+        const body = await request.json().catch(() => ({}));
+        const providedSecret = String(body.secret || '').trim();
+
+        const validSecrets = new Set();
+        const envSecret = (env.AUTO_ENROLL_SECRET || AUTO_ENROLL_SECRET).trim();
+        if (envSecret) validSecrets.add(envSecret);
+
+        const slotSecretRows = await db
+          .prepare("SELECT value FROM settings WHERE key IN ('offer_1_secret', 'offer_2_secret')")
+          .all();
+        for (const r of slotSecretRows.results || []) {
+          const v = String(r.value || '').trim();
+          if (v) validSecrets.add(v);
+        }
+
+        if (!providedSecret || !validSecrets.has(providedSecret)) {
+          return jsonResponse({ error: 'Unauthorized enrollment secret.' }, 401);
+        }
+
+        const name = String(body.name || '').replace(/\s+/g, ' ').trim();
+        const email = String(body.email || '').trim().toLowerCase();
+        const googleVerified = body.google_verified ? 1 : 0;
+
+        if (!name || !email) {
+          return jsonResponse({ error: 'Name and email address are required.' }, 400);
+        }
+
+        const existing = await db.prepare('SELECT * FROM users WHERE lower(email) = ?').bind(email).first();
+        const nowIso = new Date().toISOString();
+
+        if (existing) {
+          await db
+            .prepare("UPDATE users SET name = ?, status = 'Approved', google_verified = MAX(google_verified, ?) WHERE lower(email) = ?")
+            .bind(name || existing.name, googleVerified, email)
+            .run();
+
+          ctx.waitUntil(triggerAmsMemberSync(db, tenant));
+
+          const isPaidFlag = await getEffectiveIsPaid(db, existing, tenant.domain);
+
+          return jsonResponse({
+            ok: true,
+            created: false,
+            member_number: existing.member_number || String(existing.id),
+            email,
+            status: 'Approved',
+            is_paid: isPaidFlag,
+            created_at: existing.created_at || nowIso,
+          });
+        }
+
+        const nextNum = await getNextMemberNumber(db);
+        const token = generateToken();
+
+        const insertRes = await db
+          .prepare(
+            `INSERT INTO users (member_number, name, email, password, status, is_admin, is_paid, google_verified, auth_token, session_count, click_count, last_active_at, created_at, last_seen)
+             VALUES (?, ?, ?, ?, 'Approved', 0, 0, ?, ?, 0, 0, ?, ?, ?)`
+          )
+          .bind(nextNum, name, email, email, googleVerified, token, nowIso, nowIso, nowIso)
+          .run();
+
+        const newUserId = insertRes?.meta?.last_row_id;
+        if (newUserId) {
+          await db
+            .prepare(
+              `INSERT INTO site_access (user_id, domain, is_paid, updated_at)
+               VALUES (?, ?, 0, datetime('now'))
+               ON CONFLICT(user_id, domain) DO NOTHING`
+            )
+            .bind(newUserId, tenant.domain)
+            .run();
+        }
+
+        ctx.waitUntil(triggerAmsMemberSync(db, tenant));
+
+        return jsonResponse({
+          ok: true,
+          created: true,
+          member_number: nextNum,
+          email,
+          temp_password: email,
+          status: 'Approved',
+          is_paid: 0,
+          created_at: nowIso,
+        });
+      }
+
+      // 3. POST /api/login
+      if (path === '/api/login' && request.method === 'POST') {
+        const body = await request.json();
+        const email = (body.email || '').trim().toLowerCase();
+        const password = (body.password || '').trim();
+
+        const user = await db.prepare('SELECT * FROM users WHERE lower(email) = ?').bind(email).first();
+        const storedPw = (user?.password || user?.password_hash || '').trim();
+        if (!user || (storedPw !== password && (!storedPw || storedPw.length === 0 ? password !== email : false))) {
+          return jsonResponse({ error: 'Invalid email or password.' }, 401);
+        }
+
+        const token = generateToken();
+        const nowIso = new Date().toISOString();
+        const newSessions = (user.session_count || 0) + 1;
+        const showWelcome = Number(user.welcomed || 0) === 0;
+        await db
+          .prepare('UPDATE users SET auth_token = ?, session_count = ?, last_active_at = ?, last_seen = ?, welcomed = 1 WHERE lower(email) = ?')
+          .bind(token, newSessions, nowIso, nowIso, email)
+          .run();
+
+        const isAdminFlag = Number(user.is_admin) === 1 || String(user.member_number) === '1' ? 1 : 0;
+        const isPaidFlag = await getEffectiveIsPaid(db, user, tenant.domain);
+
+        return jsonResponse({
+          token,
+          name: user.name,
+          email: user.email,
+          member_number: user.member_number || String(user.id),
+          status: user.status || 'Approved',
+          is_admin: isAdminFlag,
+          is_paid: isPaidFlag,
+          show_welcome: showWelcome,
+          created_at: user.created_at || nowIso,
+          google_verified: Number(user.google_verified) === 1 || /@(gmail|googlemail)\.com$/i.test(user.email) ? 1 : 0,
+        });
+      }
+
+      // 4. GET /api/heartbeat
+      if (path === '/api/heartbeat' && request.method === 'GET') {
+        const user = await getAuthUser(request, db);
+        if (!user) return jsonResponse({ error: 'Unauthorized' }, 401);
+        const nowIso = new Date().toISOString();
+        await db.prepare('UPDATE users SET last_seen = ? WHERE lower(email) = ?').bind(nowIso, user.email.toLowerCase()).run();
+        return jsonResponse({ ok: true });
+      }
+
+      // 4b. POST /api/activity
+      if (path === '/api/activity' && request.method === 'POST') {
+        const body = await request.json().catch(() => ({}));
+        const auth = request.headers.get('Authorization') || '';
+        const token = (auth.replace(/^Bearer\s+/i, '').trim()) || (body.token || '').trim();
+        if (!token) return jsonResponse({ error: 'Unauthorized' }, 401);
+
+        const user = await db.prepare('SELECT * FROM users WHERE auth_token = ?').bind(token).first();
+        if (!user) return jsonResponse({ error: 'Unauthorized' }, 401);
+
+        const clicksToAdd = Math.max(0, Math.min(500, parseInt(body.clicks, 10) || 0));
+        const nowMs = Date.now();
+        const nowIso = new Date(nowMs).toISOString();
+        const lastActiveMs = user.last_active_at ? Date.parse(user.last_active_at) : 0;
+        const isNewSession = !lastActiveMs || nowMs - lastActiveMs > 30 * 60 * 1000;
+
+        const updatedSessions = (user.session_count || 0) + (isNewSession ? 1 : 0);
+        const updatedClicks = (user.click_count || 0) + clicksToAdd;
+
+        await db
+          .prepare('UPDATE users SET session_count = ?, click_count = ?, last_active_at = ?, last_seen = ? WHERE lower(email) = ?')
+          .bind(updatedSessions, updatedClicks, nowIso, nowIso, user.email.toLowerCase())
+          .run();
+
+        return jsonResponse({ ok: true, session_count: updatedSessions, click_count: updatedClicks });
+      }
+
+      // 5. POST /api/change-password
+      if (path === '/api/change-password' && request.method === 'POST') {
+        const user = await getAuthUser(request, db);
+        if (!user) return jsonResponse({ error: 'Session expired. Please log out and log in again.' }, 401);
+
+        const body = await request.json();
+        const currentPassword = (body.currentPassword || '').trim();
+        const storedPw = (user.password || user.password_hash || '').trim();
+        if (storedPw !== currentPassword) {
+          return jsonResponse({ error: 'Current password is incorrect.' }, 400);
+        }
+
+        const newName = (body.newName || '').trim() || user.name;
+        const newPassword = (body.newPassword || '').trim() || storedPw;
+        const requestedEmail = (body.newEmail || '').trim().toLowerCase();
+        const finalEmail = requestedEmail || user.email;
+
+        if (requestedEmail && requestedEmail !== user.email.toLowerCase()) {
+          const dup = await db.prepare('SELECT id FROM users WHERE lower(email) = ? AND lower(email) != ?').bind(requestedEmail, user.email.toLowerCase()).first();
+          if (dup) {
+            return jsonResponse({ error: 'That email address is already linked to another account.' }, 409);
+          }
+        }
+
+        const isGmail = /@(gmail|googlemail)\.com$/i.test(finalEmail) ? 1 : 0;
+
+        await db
+          .prepare('UPDATE users SET name = ?, email = ?, password = ?, google_verified = MAX(google_verified, ?) WHERE lower(email) = ?')
+          .bind(newName, finalEmail, newPassword, isGmail, user.email.toLowerCase())
+          .run();
+
+        return jsonResponse({
+          success: true,
+          name: newName,
+          email: finalEmail,
+        });
+      }
+
+      // 6. POST /api/forgot-password
+      if (path === '/api/forgot-password' && request.method === 'POST') {
+        return jsonResponse({ ok: true });
+      }
+
+      // 7. GET & POST /api/posts
+      if (path === '/api/posts') {
+        const user = await getAuthUser(request, db);
+        if (!user) return jsonResponse({ error: 'Unauthorized' }, 401);
+
+        if (request.method === 'GET') {
+          const rows = await db.prepare('SELECT * FROM posts ORDER BY id DESC LIMIT 100').all();
+          return jsonResponse(rows.results || []);
+        }
+
+        if (request.method === 'POST') {
+          const body = await request.json();
+          const content = (body.content || '').trim();
+          if (!content) return jsonResponse({ error: 'Post cannot be empty.' }, 400);
+
+          await db
+            .prepare('INSERT INTO posts (user_id, user_name, content, created_at) VALUES (?, ?, ?, ?)')
+            .bind(user.id, user.name, content, new Date().toISOString())
+            .run();
+
+          return jsonResponse({ ok: true });
+        }
+      }
+
+      // 8a. GET /api/my-answers
+      if (path === '/api/my-answers' && request.method === 'GET') {
+        const user = await getAuthUser(request, db);
+        if (!user) return jsonResponse({ error: 'Unauthorized' }, 401);
+
+        const rows = await db
+          .prepare('SELECT item_code, title, is_paid_item, lesson_tab, module, question, answer FROM answers WHERE user_id = ? ORDER BY id ASC')
+          .bind(user.id)
+          .all();
+
+        return jsonResponse({ answers: rows.results || [] });
+      }
+
+      // 8. POST /api/answers
+      if (path === '/api/answers' && request.method === 'POST') {
+        const user = await getAuthUser(request, db);
+        if (!user) return jsonResponse({ error: 'Unauthorized' }, 401);
+
+        const body = await request.json();
+        const lessonTab = (body.lesson_tab || 'Answers').trim();
+        const moduleName = (body.module || '').trim();
+        const lessonName = (body.lesson || '').trim();
+        const itemCode = String(body.item_code || '').trim();
+        const title = String(body.title || body.question || '').trim();
+        const isPaidItem = body.is_paid_item ? 1 : 0;
+        const question = (body.question || '').trim();
+        const answer = (body.answer || '').trim();
+
+        await db
+          .prepare(
+            `INSERT INTO answers (user_id, member_number, user_name, user_email, lesson_tab, module, lesson, item_code, title, is_paid_item, question, answer)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+          )
+          .bind(
+            user.id,
+            user.member_number || String(user.id),
+            user.name,
+            user.email,
+            lessonTab,
+            moduleName,
+            lessonName,
+            itemCode,
+            title,
+            isPaidItem,
+            question,
+            answer
+          )
+          .run();
+
+        if (tenant.apps_script_url && tenant.ams_sheet_url) {
+          ctx.waitUntil(
+            fetch(tenant.apps_script_url, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                action: 'save_answer',
+                sheetUrl: tenant.ams_sheet_url,
+                sheetId: extractSheetId(tenant.ams_sheet_url),
+                lesson_tab: lessonTab,
+                member_number: user.member_number || String(user.id),
+                name: user.name,
+                email: user.email,
+                module: moduleName,
+                lesson: lessonName,
+                item_code: itemCode,
+                title: title,
+                is_paid_item: Boolean(isPaidItem),
+                question,
+                answer,
+              }),
+            }).catch(() => {})
+          );
+        }
+
+        return jsonResponse({ ok: true });
+      }
+
+      // 8b. GET /api/poll-results?poll_key=...
+      if (path === '/api/poll-results' && request.method === 'GET') {
+        const user = await getAuthUser(request, db);
+        if (!user) return jsonResponse({ error: 'Unauthorized' }, 401);
+
+        const pollKey = (url.searchParams.get('poll_key') || '').trim();
+        if (!pollKey) return jsonResponse({ error: 'Missing poll_key' }, 400);
+
+        const allVotes = await db.prepare('SELECT user_id, choices FROM poll_votes WHERE poll_key = ?').bind(pollKey).all();
+        const rows = allVotes.results || [];
+        const { counts, totalVoters } = extractPollCounts(rows);
+
+        const myRow = rows.find((r) => r.user_id === user.id);
+        let userChoices = [];
+        if (myRow) {
+          try {
+            userChoices = JSON.parse(myRow.choices || '[]');
+          } catch (_) {
+            userChoices = myRow.choices ? [myRow.choices] : [];
+          }
+        }
+
+        return jsonResponse({
+          ok: true,
+          voted: userChoices.length > 0,
+          userChoices,
+          counts,
+          totalVoters,
+        });
+      }
+
+      // 8c. POST /api/poll-vote
+      if (path === '/api/poll-vote' && request.method === 'POST') {
+        const user = await getAuthUser(request, db);
+        if (!user) return jsonResponse({ error: 'Unauthorized' }, 401);
+
+        const body = await request.json();
+        const pollKey = (body.poll_key || '').trim();
+        const choices = Array.isArray(body.choices) ? body.choices.map((c) => String(c).trim()).filter(Boolean) : [];
+        if (!pollKey || choices.length === 0) {
+          return jsonResponse({ error: 'Please select at least one option.' }, 400);
+        }
+
+        await db
+          .prepare(
+            `INSERT INTO poll_votes (user_id, poll_key, choices, updated_at)
+             VALUES (?, ?, ?, ?)
+             ON CONFLICT(user_id, poll_key) DO UPDATE SET choices = excluded.choices, updated_at = excluded.updated_at`
+          )
+          .bind(user.id, pollKey, JSON.stringify(choices), new Date().toISOString())
+          .run();
+
+        const allVotes = await db.prepare('SELECT user_id, choices FROM poll_votes WHERE poll_key = ?').bind(pollKey).all();
+        const { counts, totalVoters } = extractPollCounts(allVotes.results || []);
+
+        if (tenant.apps_script_url && tenant.ams_sheet_url) {
+          const itemCode = String(body.item_code || '').trim();
+          const title = String(body.title || ('[Poll] ' + (body.question || '').trim())).trim();
+          const isPaidItem = Boolean(body.is_paid_item);
+
+          ctx.waitUntil(
+            fetch(tenant.apps_script_url, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                action: 'save_answer',
+                sheetUrl: tenant.ams_sheet_url,
+                sheetId: extractSheetId(tenant.ams_sheet_url),
+                lesson_tab: (body.lesson_tab || 'Answers').trim(),
+                member_number: user.member_number || String(user.id),
+                name: user.name,
+                email: user.email,
+                module: (body.module || '').trim(),
+                lesson: (body.lesson || '').trim(),
+                item_code: itemCode,
+                title: title,
+                is_paid_item: isPaidItem,
+                question: '[Poll] ' + (body.question || '').trim(),
+                answer: choices.join(', '),
+              }),
+            }).catch(() => {})
+          );
+        }
+
+        return jsonResponse({
+          ok: true,
+          voted: true,
+          userChoices: choices,
+          counts,
+          totalVoters,
+        });
+      }
+
+      // 8d. GET /api/ai-threads (Load persisted AI Coach threads for this user)
+      if (path === '/api/ai-threads' && request.method === 'GET') {
+        const user = await getAuthUser(request, db);
+        if (!user) return jsonResponse({ error: 'Unauthorized' }, 401);
+
+        const isPaidFlag = await getEffectiveIsPaid(db, user, tenant.domain);
+        const userKey = getUserKey(user);
+
+        const rowsRes = await db
+          .prepare('SELECT item_code, messages_json, turns_used, completed, completed_at FROM ai_threads WHERE user_id = ?')
+          .bind(userKey)
+          .all();
+
+        const threads = {};
+        for (const row of rowsRes.results || []) {
+          const norm = normalizeAiThreadRow(row, isPaidFlag);
+          if (norm.expired_reset) {
+            await db
+              .prepare("DELETE FROM ai_threads WHERE user_id = ? AND item_code = ?")
+              .bind(userKey, row.item_code)
+              .run();
+          } else {
+            threads[row.item_code] = norm;
+          }
+        }
+
+        return jsonResponse({ ok: true, threads });
+      }
+
+      // 8e. POST /api/ai-coach
+      // Actions:
+      //   - 'start': Launches prompt -> AI presents Question 1 (0 turns used)
+      //   - 'reply': Member answers Q1..Qn -> increments turns_used (1..3 Free, 1..6 Paid)
+      //              Turns 2+ dig deeper into Q1 answer to clarify, surface learning,
+      //              and reflect accountability/value (no problem-solving or action homework).
+      //              Final turn auto-generates summary & locks (permanent for Free, 24h for Paid).
+      //   - 'summarize': Early wrap-up after >= 1 turn -> generates summary & locks.
+      if (path === '/api/ai-coach' && request.method === 'POST') {
+        const user = await getAuthUser(request, db);
+        if (!user) return jsonResponse({ error: 'Please log in first.' }, 401);
+
+        const body = await request.json().catch(() => ({}));
+        const isPaidItem = Boolean(body.is_paid_item);
+        const isPaidFlag = await getEffectiveIsPaid(db, user, tenant.domain);
+
+        if (isPaidItem && isPaidFlag !== 1) {
+          return jsonResponse(
+            { error: 'Paid Members Only — Upgrade on this site to use the AI Coach on this prompt.' },
+            403
+          );
+        }
+
+        if (!env.AI) {
+          return jsonResponse({ error: 'Workers AI binding (AI) is not configured on this Worker.' }, 500);
+        }
+
+        const itemCode = String(body.item_code || '').trim();
+        const action = String(body.action || 'reply').trim().toLowerCase();
+        const promptText = String(body.prompt_text || '').trim();
+        const userMessage = String(body.message || '').trim();
+        const moduleContext = String(body.module_context || '').trim();
+
+        if (!itemCode) {
+          return jsonResponse({ error: 'Missing exercise item code.' }, 400);
+        }
+
+        const userKey = getUserKey(user);
+        const maxTurns = isPaidFlag === 1 ? 6 : 3;
+
+        // Load existing persisted thread if any
+        const existingRow = await db
+          .prepare('SELECT item_code, messages_json, turns_used, completed, completed_at FROM ai_threads WHERE user_id = ? AND item_code = ?')
+          .bind(userKey, itemCode)
+          .first();
+
+        let thread = existingRow
+          ? normalizeAiThreadRow(existingRow, isPaidFlag)
+          : {
+              item_code: itemCode,
+              messages: [],
+              turns_used: 0,
+              max_turns: maxTurns,
+              completed: false,
+              reset_available_at: '',
+              expired_reset: false,
+            };
+
+        if (thread.expired_reset) {
+          await db
+            .prepare('DELETE FROM ai_threads WHERE user_id = ? AND item_code = ?')
+            .bind(userKey, itemCode)
+            .run();
+          thread = {
+            item_code: itemCode,
+            messages: [],
+            turns_used: 0,
+            max_turns: maxTurns,
+            completed: false,
+            reset_available_at: '',
+            expired_reset: false,
+          };
+        }
+
+        if (thread.completed) {
+          const lockMsg =
+            isPaidFlag === 1
+              ? 'You have completed this 6-turn reflection. It resets 24 hours after completion, or you can copy this chat into your go-to AI to keep going.'
+              : 'As a free user, you have completed your 3-turn reflection. Copy this chat and paste it into your go-to AI to keep going, or upgrade for 6 turns.';
+          return jsonResponse(
+            {
+              error: lockMsg,
+              turns_used: thread.turns_used,
+              max_turns: maxTurns,
+              completed: true,
+              reset_available_at: thread.reset_available_at,
+            },
+            429
+          );
+        }
+
+        let newTurnsUsed = thread.turns_used;
+        let isFinalSummary = false;
+        let coachingDirective = '';
+        const llmHistory = [];
+
+        if (action === 'start') {
+          if (!promptText) {
+            return jsonResponse({ error: 'Prompt text is required to start.' }, 400);
+          }
+          // Reset fresh start at 0 turns used
+          thread.messages = [];
+          newTurnsUsed = 0;
+          coachingDirective =
+            'LAUNCH TURN (0 turns answered yet): Present the exercise prompt clearly and invitingly as Question 1 so the member can share their initial experience. Ask ONLY this opening question. Do NOT solve any problem, give advice, or assign action items.';
+          llmHistory.push({
+            role: 'user',
+            content: `Please begin this exercise with me using this prompt:\n\n${promptText}`,
+          });
+        } else if (action === 'summarize') {
+          if (thread.turns_used < 1) {
+            return jsonResponse({ error: 'Please answer at least one question before summarizing.' }, 400);
+          }
+          isFinalSummary = true;
+          const tierPrefix =
+            isPaidFlag === 1
+              ? `As a paid user, you have completed ${thread.turns_used} ${thread.turns_used === 1 ? 'turn' : 'turns'}. Here is your summary:`
+              : `As a free user, you have completed ${thread.turns_used} ${thread.turns_used === 1 ? 'turn' : 'turns'}. Here is your summary:`;
+
+          coachingDirective = [
+            'EARLY WRAP-UP SUMMARY: The member chose to summarize and conclude now. Do NOT ask any follow-up question.',
+            `Start your reply with the exact line: "${tierPrefix}"`,
+            'Synthesize the clarity, lived learning, and tangible value uncovered in their answers into a clean, well-structured foundation statement they can save directly into their Course Blueprint.',
+            'Do NOT prescribe action steps or homework.',
+            'End your reply with the exact line: "If you want to continue, just copy this chat, paste it into your go-to AI, and keep going."',
+          ].join('\n');
+
+          for (const m of thread.messages) {
+            llmHistory.push({ role: m.role, content: m.text });
+          }
+          llmHistory.push({
+            role: 'user',
+            content: 'Please summarize our conversation now so I can save it to my Course Blueprint and conclude.',
+          });
+        } else {
+          // Standard member answer ('reply')
+          if (!userMessage) {
+            return jsonResponse({ error: 'Please enter your response first.' }, 400);
+          }
+
+          // If user replies directly without clicking Start first, seed the prompt context
+          if (thread.messages.length === 0 && promptText) {
+            thread.messages.push({ role: 'assistant', text: promptText });
+          }
+
+          newTurnsUsed = thread.turns_used + 1;
+          if (newTurnsUsed > maxTurns) {
+            return jsonResponse(
+              {
+                error: `You have completed ${maxTurns} turns for this exercise.`,
+                turns_used: maxTurns,
+                max_turns: maxTurns,
+                completed: true,
+              },
+              429
+            );
+          }
+
+          thread.messages.push({ role: 'user', text: userMessage });
+          isFinalSummary = newTurnsUsed >= maxTurns;
+
+          if (isFinalSummary) {
+            const tierPrefix =
+              isPaidFlag === 1
+                ? 'As a paid user, you have completed 6 turns. Here is your summary:'
+                : 'As a free user, you have completed 3 turns. Here is your summary:';
+
+            coachingDirective = [
+              `FINAL TURN (${newTurnsUsed} of ${maxTurns} completed): Do NOT ask a follow-up question.`,
+              `Start your reply with the exact line: "${tierPrefix}"`,
+              'Synthesize the clarity, lived learning, and tangible value uncovered across their answers into a clean, well-structured foundation statement they can save directly into their Course Blueprint.',
+              'Do NOT prescribe action steps, fixes, or homework.',
+              'End your reply with the exact line: "If you want to continue, just copy this chat, paste it into your go-to AI, and keep going."',
+            ].join('\n');
+          } else {
+            coachingDirective = [
+              `REFLECTION TURN (Member just completed Turn ${newTurnsUsed} of ${maxTurns}):`,
+              'Dig deeper specifically into the answer the member gave to the first question and their latest reply.',
+              'Your ONLY goals in this turn are to: (1) clarify what they really meant, (2) surface the deeper learning or principle inside their story, and (3) reflect accountability and the real value of their lived experience back to them.',
+              'STRICT RULE: Do NOT try to solve a problem, give unsolicited advice, or ask what action they plan to take next.',
+              'End with ONE sharp, grounded clarifying/deepening question.',
+            ].join('\n');
+          }
+
+          for (const m of thread.messages) {
+            llmHistory.push({ role: m.role, content: m.text });
+          }
+        }
+
+        const systemPrompt = [
+          'You are a warm, incisive Legacy & Optimal Flow Coach guiding experienced coaches to articulate the true value of their life work, lived wisdom, and signature methods.',
+          'Keep responses concise, grounded, and deeply validating of their experience.',
+          coachingDirective,
+          moduleContext ? `Current Lesson/Module Context: ${moduleContext}` : '',
+        ]
+          .filter(Boolean)
+          .join('\n');
+
+        const messages = [{ role: 'system', content: systemPrompt }, ...llmHistory];
+        const model = (env.AI_MODEL || '@cf/google/gemma-4-26b-a4b-it').trim();
+
+        const result = await env.AI.run(
+          model,
+          {
+            messages,
+            chat_template_kwargs: { enable_thinking: false },
+          },
+          {
+            gateway: {
+              id: 'default',
+              metadata: {
+                user_id: String(userKey),
+                domain: tenant.domain,
+              },
+            },
+          }
+        );
+
+        const reply =
+          result?.response ||
+          result?.choices?.[0]?.message?.content ||
+          '';
+
+        thread.messages.push({ role: 'assistant', text: reply });
+
+        const completedFlag = isFinalSummary ? 1 : 0;
+        const completedAtIso = isFinalSummary ? new Date().toISOString() : '';
+        const resetAvailableAt =
+          isFinalSummary && isPaidFlag === 1
+            ? new Date(Date.now() + TWENTY_FOUR_HOURS_MS).toISOString()
+            : '';
+
+        await db
+          .prepare(
+            `INSERT INTO ai_threads (user_id, item_code, messages_json, turns_used, completed, completed_at, updated_at)
+             VALUES (?, ?, ?, ?, ?, ?, datetime('now'))
+             ON CONFLICT(user_id, item_code) DO UPDATE SET
+               messages_json = excluded.messages_json,
+               turns_used = excluded.turns_used,
+               completed = excluded.completed,
+               completed_at = excluded.completed_at,
+               updated_at = excluded.updated_at`
+          )
+          .bind(
+            userKey,
+            itemCode,
+            JSON.stringify(thread.messages),
+            newTurnsUsed,
+            completedFlag,
+            completedAtIso
+          )
+          .run();
+
+        return jsonResponse({
+          ok: true,
+          reply,
+          messages: thread.messages,
+          turns_used: newTurnsUsed,
+          max_turns: maxTurns,
+          completed: isFinalSummary,
+          reset_available_at: resetAvailableAt,
+        });
+      }
+
+      // ======================================================================
+      // 9. EVENTS & CALENDAR ROUTES
+      // ======================================================================
+
+      // 9a. GET /api/events
+      if (path === '/api/events' && request.method === 'GET') {
+        const user = await getAuthUser(request, db);
+        const isAdminUser = user && (Number(user.is_admin) === 1 || String(user.member_number) === '1');
+        const userEmail = user ? String(user.email || '').toLowerCase() : '';
+
+        const eventsRes = await db.prepare('SELECT * FROM events ORDER BY event_date ASC, start_time ASC').all();
+        const rsvpsRes = await db.prepare('SELECT event_id, user_email FROM event_rsvps').all();
+
+        const rsvpCounts = {};
+        const userEnrolledSet = new Set();
+        for (const r of rsvpsRes.results || []) {
+          rsvpCounts[r.event_id] = (rsvpCounts[r.event_id] || 0) + 1;
+          if (userEmail && String(r.user_email || '').toLowerCase() === userEmail) {
+            userEnrolledSet.add(r.event_id);
+          }
+        }
+
+        const items = (eventsRes.results || []).map((ev) => {
+          const enrolled = userEnrolledSet.has(ev.id);
+          const canRevealLink = Boolean(isAdminUser || enrolled);
+          return {
+            id: ev.id,
+            title: ev.title,
+            event_date: ev.event_date,
+            start_time: ev.start_time,
+            duration_mins: ev.duration_mins || 60,
+            timezone: ev.timezone || 'Asia/Hong_Kong',
+            recurring: ev.recurring || 'none',
+            location_type: ev.location_type || 'Zoom',
+            location_url: canRevealLink ? ev.location_url : '',
+            description: ev.description || '',
+            cover_url: ev.cover_url || '',
+            access_level: ev.access_level || 'all',
+            enrolled,
+            rsvp_count: rsvpCounts[ev.id] || 0,
+          };
+        });
+
+        return jsonResponse({ events: items });
+      }
+
+      // 9b. POST /api/events/enroll
+      if (path === '/api/events/enroll' && request.method === 'POST') {
+        const body = await request.json();
+        const eventId = Number(body.event_id);
+        if (!eventId) return jsonResponse({ error: 'Missing event_id' }, 400);
+
+        const ev = await db.prepare('SELECT * FROM events WHERE id = ?').bind(eventId).first();
+        if (!ev) return jsonResponse({ error: 'Event not found.' }, 404);
+
+        const user = await getAuthUser(request, db);
+        const isAdminUser = user && (Number(user.is_admin) === 1 || String(user.member_number) === '1');
+        const isPaidUser = user ? (await getEffectiveIsPaid(db, user, tenant.domain)) === 1 : false;
+        const isApprovedMember = user && (user.status === 'Approved' || isAdminUser);
+
+        if (ev.access_level === 'paid' && !isPaidUser) {
+          return jsonResponse({ error: 'This event is restricted to Paid Members.' }, 403);
+        }
+        if (ev.access_level === 'free' && !isApprovedMember) {
+          return jsonResponse({ error: 'Please log in with an approved member account to enroll.' }, 401);
+        }
+
+        const rsvpEmail = user ? user.email.toLowerCase() : (body.guest_email || '').trim().toLowerCase();
+        const rsvpName = user ? user.name : (body.guest_name || 'Guest').trim();
+        const memberNum = user ? (user.member_number || String(user.id)) : 'Guest';
+        if (!rsvpEmail) {
+          return jsonResponse({ error: 'Please enter your email address to enroll.' }, 400);
+        }
+
+        const enrolledAt = new Date().toISOString();
+        await db
+          .prepare(
+            `INSERT INTO event_rsvps (event_id, user_id, user_email, user_name, created_at)
+             VALUES (?, ?, ?, ?, ?)
+             ON CONFLICT(event_id, user_email) DO NOTHING`
+          )
+          .bind(eventId, user ? user.id : 0, rsvpEmail, rsvpName, enrolledAt)
+          .run();
+
+        const countRow = await db.prepare('SELECT COUNT(*) as cnt FROM event_rsvps WHERE event_id = ?').bind(eventId).first();
+
+        if (tenant.apps_script_url && tenant.ams_sheet_url) {
+          ctx.waitUntil(
+            fetch(tenant.apps_script_url, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                action: 'save_rsvp',
+                sheetUrl: tenant.ams_sheet_url,
+                sheetId: extractSheetId(tenant.ams_sheet_url),
+                event_id: eventId,
+                event_title: ev.title,
+                event_date: ev.event_date,
+                start_time: ev.start_time,
+                access_level: ev.access_level,
+                member_number: memberNum,
+                name: rsvpName,
+                email: rsvpEmail,
+                enrolled_at: enrolledAt,
+              }),
+            }).catch(() => {})
+          );
+        }
+
+        return jsonResponse({
+          ok: true,
+          enrolled: true,
+          location_url: ev.location_url || '',
+          rsvp_count: countRow?.cnt || 1,
+        });
+      }
+
+      // ======================================================================
+      // ADMIN ROUTES
+      // ======================================================================
+      const adminUser = await getAuthUser(request, db);
+      if (!adminUser) {
+        return jsonResponse({ error: 'Session token not recognized on ' + tenant.db_binding + '. Please log out and log back in.' }, 401);
+      }
+
+      const isAdmin = Number(adminUser.is_admin) === 1 || String(adminUser.member_number) === '1';
+      if (!isAdmin) {
+        return jsonResponse({ error: 'Account ' + adminUser.email + ' is not marked as Admin.' }, 403);
+      }
+
+      // 9c. POST /api/events/save
+      if (path === '/api/events/save' && request.method === 'POST') {
+        const body = await request.json();
+        const id = body.id ? Number(body.id) : null;
+        const title = (body.title || '').trim();
+        const eventDate = (body.event_date || '').trim();
+        const startTime = (body.start_time || '').trim();
+        const durationMins = Math.max(15, parseInt(body.duration_mins, 10) || 60);
+        const timezone = (body.timezone || 'Asia/Hong_Kong').trim();
+        const recurring = (body.recurring || 'none').trim();
+        const locationType = (body.location_type || 'Zoom').trim();
+        const locationUrl = (body.location_url || '').trim();
+        const description = (body.description || '').trim();
+        const coverUrl = (body.cover_url || '').trim();
+        const accessLevel = ['all', 'free', 'paid'].includes(body.access_level) ? body.access_level : 'all';
+
+        if (!title || !eventDate || !startTime) {
+          return jsonResponse({ error: 'Title, date, and time are required.' }, 400);
+        }
+
+        if (id) {
+          await db
+            .prepare(
+              `UPDATE events SET title = ?, event_date = ?, start_time = ?, duration_mins = ?, timezone = ?,
+               recurring = ?, location_type = ?, location_url = ?, description = ?, cover_url = ?, access_level = ?
+               WHERE id = ?`
+            )
+            .bind(
+              title,
+              eventDate,
+              startTime,
+              durationMins,
+              timezone,
+              recurring,
+              locationType,
+              locationUrl,
+              description,
+              coverUrl,
+              accessLevel,
+              id
+            )
+            .run();
+        } else {
+          await db
+            .prepare(
+              `INSERT INTO events (title, event_date, start_time, duration_mins, timezone, recurring, location_type, location_url, description, cover_url, access_level)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+            )
+            .bind(
+              title,
+              eventDate,
+              startTime,
+              durationMins,
+              timezone,
+              recurring,
+              locationType,
+              locationUrl,
+              description,
+              coverUrl,
+              accessLevel
+            )
+            .run();
+        }
+
+        return jsonResponse({ ok: true });
+      }
+
+      // 9d. POST /api/events/delete
+      if (path === '/api/events/delete' && request.method === 'POST') {
+        const body = await request.json();
+        const id = Number(body.id);
+        if (!id) return jsonResponse({ error: 'Missing event id' }, 400);
+        await db.prepare('DELETE FROM event_rsvps WHERE event_id = ?').bind(id).run();
+        await db.prepare('DELETE FROM events WHERE id = ?').bind(id).run();
+        return jsonResponse({ ok: true });
+      }
+
+      if (path === '/api/admin/users' && request.method === 'GET') {
+        const usersRes = await db
+          .prepare(
+            `SELECT u.*,
+              CASE
+                WHEN u.is_admin = 1 OR u.member_number = '1' THEN 1
+                WHEN sa.is_paid IS NOT NULL THEN sa.is_paid
+                WHEN (SELECT COUNT(*) FROM site_access sa2 WHERE sa2.user_id = u.id) = 0 THEN u.is_paid
+                ELSE 0
+              END AS is_paid,
+              (SELECT COUNT(*) FROM posts p WHERE p.user_id = u.id) AS post_count,
+              (SELECT COUNT(DISTINCT lesson_tab) FROM answers a WHERE a.user_id = u.id) AS lessons_done,
+              (SELECT COUNT(DISTINCT module) FROM answers a WHERE a.user_id = u.id AND a.module != '') AS modules_done
+             FROM users u
+             LEFT JOIN site_access sa ON sa.user_id = u.id AND lower(sa.domain) = lower(?)
+             ORDER BY CAST(u.member_number AS INTEGER) ASC, u.id ASC`
+          )
+          .bind(tenant.domain)
+          .all();
+
+        const postsCount = await db.prepare('SELECT COUNT(*) as cnt FROM posts').first();
+
+        return jsonResponse({
+          users: usersRes.results || [],
+          total_posts: postsCount?.cnt || 0,
+          open_reports: 0,
+        });
+      }
+
+      if (path === '/api/admin/user-status' && request.method === 'POST') {
+        const body = await request.json();
+        await db.prepare('UPDATE users SET status = ? WHERE id = ?').bind(body.status, body.userId).run();
+        return jsonResponse({ ok: true });
+      }
+
+      if (path === '/api/admin/user-paid' && request.method === 'POST') {
+        const body = await request.json();
+        const paidVal = body.is_paid ? 1 : 0;
+        await db
+          .prepare(
+            `INSERT INTO site_access (user_id, domain, is_paid, updated_at)
+             VALUES (?, ?, ?, datetime('now'))
+             ON CONFLICT(user_id, domain) DO UPDATE SET is_paid = excluded.is_paid, updated_at = excluded.updated_at`
+          )
+          .bind(body.userId, tenant.domain, paidVal)
+          .run();
+        return jsonResponse({ ok: true });
+      }
+
+      if (path === '/api/admin/user-admin' && request.method === 'POST') {
+        const body = await request.json();
+        const makeAdmin = body.is_admin ? 1 : 0;
+        if (makeAdmin) {
+          await db.prepare('UPDATE users SET is_admin = 1, is_paid = 1 WHERE id = ?').bind(body.userId).run();
+          await db
+            .prepare(
+              `INSERT INTO site_access (user_id, domain, is_paid, updated_at)
+               VALUES (?, ?, 1, datetime('now'))
+               ON CONFLICT(user_id, domain) DO UPDATE SET is_paid = 1, updated_at = excluded.updated_at`
+            )
+            .bind(body.userId, tenant.domain)
+            .run();
+        } else {
+          await db.prepare('UPDATE users SET is_admin = 0 WHERE id = ?').bind(body.userId).run();
+        }
+        return jsonResponse({ ok: true });
+      }
+
+      if (path === '/api/admin/reset-password' && request.method === 'POST') {
+        const body = await request.json();
+        const target = await db.prepare('SELECT email FROM users WHERE id = ?').bind(body.userId).first();
+        if (!target) return jsonResponse({ error: 'User not found' }, 404);
+        await db.prepare('UPDATE users SET password = ? WHERE id = ?').bind(target.email, body.userId).run();
+        return jsonResponse({ ok: true });
+      }
+
+      if (path === '/api/admin/sync-members' && request.method === 'POST') {
+        if (!tenant.apps_script_url || !tenant.ams_sheet_url) {
+          return jsonResponse({ error: 'Apps Script URL or AMS Sheet URL is missing.' }, 400);
+        }
+
+        const usersRes = await db
+          .prepare(
+            `SELECT u.member_number, u.name, u.email, u.status,
+              CASE
+                WHEN u.is_admin = 1 OR u.member_number = '1' THEN 1
+                WHEN sa.is_paid IS NOT NULL THEN sa.is_paid
+                WHEN (SELECT COUNT(*) FROM site_access sa2 WHERE sa2.user_id = u.id) = 0 THEN u.is_paid
+                ELSE 0
+              END AS is_paid,
+              u.is_admin, u.session_count, u.click_count, u.created_at, u.last_seen,
+              (SELECT COUNT(*) FROM posts p WHERE p.user_id = u.id) AS post_count,
+              (SELECT COUNT(DISTINCT lesson_tab) FROM answers a WHERE a.user_id = u.id) AS lessons_done,
+              (SELECT COUNT(DISTINCT module) FROM answers a WHERE a.user_id = u.id AND a.module != '') AS modules_done
+             FROM users u
+             LEFT JOIN site_access sa ON sa.user_id = u.id AND lower(sa.domain) = lower(?)
+             ORDER BY CAST(u.member_number AS INTEGER) ASC, u.id ASC`
+          )
+          .bind(tenant.domain)
+          .all();
+
+        const scriptRes = await fetch(tenant.apps_script_url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'sync_members',
+            sheetUrl: tenant.ams_sheet_url,
+            sheetId: extractSheetId(tenant.ams_sheet_url),
+            members: usersRes.results || [],
+          }),
+        });
+
+        const rawText = await scriptRes.text();
+        try {
+          return jsonResponse(JSON.parse(rawText));
+        } catch (_) {
+          const titleMatch = rawText.match(/<title>(.*?)<\/title>/i);
+          return jsonResponse(
+            {
+              error:
+                'Google Apps Script returned HTML (' +
+                (titleMatch ? titleMatch[1] : 'HTTP ' + scriptRes.status) +
+                '). Check AMS_WEBHOOK_URL in Cloudflare Worker Variables.',
+            },
+            502
+          );
+        }
+      }
+
+      if (path === '/api/admin/settings' && request.method === 'POST') {
+        const body = await request.json();
+        const allowedKeys = [
+          'site_name',
+          'tagline',
+          'hero_title',
+          'hero_points',
+          'assets_folder_url',
+          'logo_url',
+          'favicon_url',
+          'primary_color',
+          'accent_color',
+          'bg_color',
+          'support_email',
+          'email_signing_name',
+          'other_course_1_name',
+          'other_course_1_url',
+          'other_course_2_name',
+          'other_course_2_url',
+          'other_course_3_name',
+          'other_course_3_url',
+          'offer_1_enabled',
+          'offer_1_title',
+          'offer_1_subtitle',
+          'offer_1_bullets',
+          'offer_1_timer_mins',
+          'offer_1_fast_price',
+          'offer_1_fast_url',
+          'offer_1_reg_price',
+          'offer_1_reg_url',
+          'offer_1_secret',
+          'offer_2_enabled',
+          'offer_2_title',
+          'offer_2_subtitle',
+          'offer_2_bullets',
+          'offer_2_timer_mins',
+          'offer_2_fast_price',
+          'offer_2_fast_url',
+          'offer_2_reg_price',
+          'offer_2_reg_url',
+          'offer_2_secret',
+        ];
+
+        for (const key of allowedKeys) {
+          if (body[key] !== undefined) {
+            await db
+              .prepare(
+                `INSERT INTO settings (key, value, updated_at) VALUES (?, ?, datetime('now'))
+                 ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`
+              )
+              .bind(key, String(body[key]))
+              .run();
+          }
+        }
+
+        tenantCache.expiresAt = 0;
+
+        if (tenant.apps_script_url) {
+          ctx.waitUntil(
+            fetch(tenant.apps_script_url, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                action: 'sync_settings',
+                domain: tenant.domain,
+                settings: body,
+              }),
+            }).catch(() => {})
+          );
+        }
+
+        return jsonResponse({ ok: true });
+      }
+
+      return jsonResponse({ error: 'Not found' }, 404);
+    } catch (err) {
+      return jsonResponse({ error: err.message || 'Server error' }, 500);
+    }
+  },
+};
