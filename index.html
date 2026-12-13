@@ -534,10 +534,31 @@
     .nested-body { display: none; background: #f8fafc; border-left: 3px solid var(--accent); padding: 10px 14px; margin-top: 6px; border-radius: 6px; color: #334155; font-size: .95rem; line-height: 1.6; white-space: pre-line; }
     .nested-body.open { display: block; }
 
-    /* Image Block */
+    /* Image & Video Blocks */
     .cms-img-wrap { margin-top: 10px; }
     .cms-img { max-width: 100%; border-radius: 12px; box-shadow: 0 4px 14px rgba(0,0,0,.08); display: block; }
     .cms-caption { font-style: italic; color: var(--slate); font-size: .88rem; margin-top: 8px; }
+    .cms-video-wrap {
+      position: relative;
+      width: 100%;
+      padding-bottom: 56.25%;
+      height: 0;
+      overflow: hidden;
+      border-radius: 12px;
+      background: #0f172a;
+      box-shadow: 0 4px 14px rgba(0,0,0,.1);
+      margin-top: 10px;
+    }
+    .cms-video-frame,
+    .cms-video-el {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      border: 0;
+      border-radius: 12px;
+    }
 
     /* Prompt Copy Box & Built-In AI Coach */
     .prompt-copy-text {
@@ -612,6 +633,12 @@
       border-radius: 999px;
       text-transform: uppercase;
       letter-spacing: .04em;
+    }
+    .ai-guide-note {
+      margin-top: 8px;
+      font-size: .84rem;
+      font-weight: 700;
+      color: var(--slate);
     }
     .ai-chat-thread {
       margin-top: 12px;
@@ -1118,6 +1145,48 @@ function formatDriveUrl(url) {
     return 'https://drive.google.com/thumbnail?id=' + match[1] + '&sz=w1200';
   }
   return raw;
+}
+
+function buildVideoEmbedHtml(rawUrl, title) {
+  const url = String(rawUrl || '').trim();
+  if (!url) return '';
+  const safeTitle = escapeHtml(title || 'Course Video');
+
+  // YouTube (watch, youtu.be, shorts, embed)
+  const ytMatch = url.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
+  if (ytMatch && ytMatch[1]) {
+    const src = `https://www.youtube-nocookie.com/embed/${ytMatch[1]}?rel=0`;
+    return `<div class="cms-video-wrap"><iframe class="cms-video-frame" src="${src}" title="${safeTitle}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe></div>`;
+  }
+
+  // Vimeo
+  const vimeoMatch = url.match(/vimeo\.com\/(?:video\/)?(\d+)/);
+  if (vimeoMatch && vimeoMatch[1]) {
+    const src = `https://player.vimeo.com/video/${vimeoMatch[1]}`;
+    return `<div class="cms-video-wrap"><iframe class="cms-video-frame" src="${src}" title="${safeTitle}" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe></div>`;
+  }
+
+  // Loom
+  const loomMatch = url.match(/loom\.com\/(?:share|embed)\/([a-zA-Z0-9]+)/);
+  if (loomMatch && loomMatch[1]) {
+    const src = `https://www.loom.com/embed/${loomMatch[1]}`;
+    return `<div class="cms-video-wrap"><iframe class="cms-video-frame" src="${src}" title="${safeTitle}" allowfullscreen></iframe></div>`;
+  }
+
+  // Google Drive
+  const driveMatch = url.match(/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/) || url.match(/drive\.google\.com\/open\?id=([a-zA-Z0-9_-]+)/);
+  if (driveMatch && driveMatch[1]) {
+    const src = `https://drive.google.com/file/d/${driveMatch[1]}/preview`;
+    return `<div class="cms-video-wrap"><iframe class="cms-video-frame" src="${src}" title="${safeTitle}" allow="autoplay" allowfullscreen></iframe></div>`;
+  }
+
+  // Direct MP4 / WebM / OGG / MOV
+  if (/\.(mp4|webm|ogg|mov)(\?.*)?$/i.test(url)) {
+    return `<div class="cms-video-wrap"><video class="cms-video-el" controls playsinline src="${escapeHtml(url)}"></video></div>`;
+  }
+
+  // Generic embed fallback
+  return `<div class="cms-video-wrap"><iframe class="cms-video-frame" src="${escapeHtml(url)}" title="${safeTitle}" allowfullscreen></iframe></div>`;
 }
 
 function setFavicon(rawUrl) {
@@ -1973,7 +2042,7 @@ function formatNiceTime(timeStr) {
 }
 
 // ============================================================================
-// CMS PARSER (11-Column Schema + Countdown & Prompt Block Support)
+// CMS PARSER (11-Column Schema + Countdown, Prompt & Video Block Support)
 // ============================================================================
 
 async function renderLessons() {
@@ -2418,6 +2487,21 @@ function renderCmsBlock(item, mIdx, bIdx) {
       </div>`;
   }
 
+  if (item.type === 'video') {
+    const videoUrl = item.extra2 || item.content;
+    return `
+      <div class="cms-block">
+        ${headingHtml}
+        ${isLocked ? `
+          <div class="locked-notice">Paid Members Only — Upgrade your membership to watch this video.</div>
+        ` : `
+          ${item.content && item.extra2 ? `<div class="cms-text">${escapeHtml(item.content)}</div>` : ''}
+          ${videoUrl ? buildVideoEmbedHtml(videoUrl, item.title) : ''}
+          ${item.extra1 ? `<div class="cms-caption">${escapeHtml(item.extra1)}</div>` : ''}
+        `}
+      </div>`;
+  }
+
   if (item.type === 'countdown') {
     const parts = item.extra1.split('|').map(s => s.trim());
     const btnLabel = parts[0] || 'Unlock Fast-Action Access';
@@ -2556,18 +2640,20 @@ function renderCmsBlock(item, mIdx, bIdx) {
               </div>
             </div>
 
+            <div class="ai-guide-note hidden" id="ai-guide-${uid}">Answer below. Once you have enough, click "I have enough — Summarize" to wrap up.</div>
+
             <div class="ai-chat-thread hidden" id="ai-chat-${uid}"></div>
 
             <div class="ai-escape-row hidden" id="ai-escape-row-${uid}">
               <span class="ai-escape-label">Stuck? (Free help):</span>
-              <button type="button" class="ai-escape-btn" id="ai-esc-simpler-${uid}" onclick="sendAiNudge('${uid}', 'simpler')">Too complicated — ask more simply</button>
+              <button type="button" class="ai-escape-btn" id="ai-esc-simpler-${uid}" onclick="sendAiNudge('${uid}', 'simpler')">Too hard — ask it simpler</button>
               <button type="button" class="ai-escape-btn" id="ai-esc-choices-${uid}" onclick="sendAiNudge('${uid}', 'choices')">Give me 3 choices</button>
             </div>
 
             <div class="ai-followup-row hidden" id="ai-follow-row-${uid}">
               <input type="text" class="ai-followup-input" id="ai-follow-in-${uid}" placeholder="Type your answer here..." onkeydown="if(event.key==='Enter'){event.preventDefault();sendAiCoachReply('${uid}');}">
               <button type="button" class="btn primary small" id="ai-follow-btn-${uid}" onclick="sendAiCoachReply('${uid}')">Send</button>
-              <button type="button" class="btn ghost small hidden" id="ai-sum-btn-${uid}" onclick="summarizeAiCoach('${uid}')">Summarize to End Chat</button>
+              <button type="button" class="btn ghost small hidden" id="ai-sum-btn-${uid}" onclick="summarizeAiCoach('${uid}')">I have enough — Summarize</button>
             </div>
 
             <div class="ai-cooldown-note hidden" id="ai-cooldown-${uid}"></div>
@@ -2736,6 +2822,7 @@ function renderAiCoachState(uid) {
   const completed = Boolean(st.completed);
 
   const chatEl = document.getElementById('ai-chat-' + uid);
+  const guideEl = document.getElementById('ai-guide-' + uid);
   const escapeRow = document.getElementById('ai-escape-row-' + uid);
   const followRow = document.getElementById('ai-follow-row-' + uid);
   const copyChatBtn = document.getElementById('ai-copy-chat-' + uid);
@@ -2748,6 +2835,7 @@ function renderAiCoachState(uid) {
 
   if (thread.length === 0) {
     if (chatEl) chatEl.classList.add('hidden');
+    if (guideEl) guideEl.classList.add('hidden');
     if (escapeRow) escapeRow.classList.add('hidden');
     if (followRow) followRow.classList.add('hidden');
     if (copyChatBtn) copyChatBtn.classList.add('hidden');
@@ -2761,6 +2849,7 @@ function renderAiCoachState(uid) {
   if (runBtn) runBtn.classList.add('hidden');
 
   if (completed) {
+    if (guideEl) guideEl.classList.add('hidden');
     if (escapeRow) escapeRow.classList.add('hidden');
     if (followRow) followRow.classList.add('hidden');
     if (cooldownEl) {
@@ -2772,6 +2861,7 @@ function renderAiCoachState(uid) {
       }
     }
   } else {
+    if (guideEl) guideEl.classList.remove('hidden');
     if (escapeRow) escapeRow.classList.remove('hidden');
     if (followRow) followRow.classList.remove('hidden');
     if (cooldownEl) cooldownEl.classList.add('hidden');
@@ -2786,14 +2876,17 @@ function renderAiCoachState(uid) {
       if (msg.role === 'user') {
         return `<div class="ai-msg user">${escapeHtml(msg.text)}</div>`;
       }
+      const showSaveBtn = completed && idx === thread.length - 1;
       return `
         <div class="ai-msg assistant">
           <div>${escapeHtml(msg.text)}</div>
-          <div class="ai-msg-actions">
-            <button type="button" class="copy-icon-btn" onclick="copyAiReplyToBlueprint('${uid}', ${idx}, this)">
-              <span>&#8595; Save Summary to My Course Blueprint</span>
-            </button>
-          </div>
+          ${showSaveBtn ? `
+            <div class="ai-msg-actions">
+              <button type="button" class="copy-icon-btn" onclick="copyAiReplyToBlueprint('${uid}', ${idx}, this)">
+                <span>&#8595; Save Summary to My Course Blueprint</span>
+              </button>
+            </div>
+          ` : ''}
         </div>
       `;
     }).join('');
@@ -2831,7 +2924,7 @@ function setAiControlsBusy(uid, busy, label) {
 
   if (runBtn) { runBtn.disabled = busy; runBtn.innerText = busy ? (label || 'Starting...') : '▶ Start AI Coach'; }
   if (followBtn) { followBtn.disabled = busy; followBtn.innerText = busy ? '...' : 'Send'; }
-  if (sumBtn) { sumBtn.disabled = busy; sumBtn.innerText = busy ? 'Wrapping up...' : 'Summarize to End Chat'; }
+  if (sumBtn) { sumBtn.disabled = busy; sumBtn.innerText = busy ? 'Wrapping up...' : 'I have enough — Summarize'; }
   if (esc1) esc1.disabled = busy;
   if (esc2) esc2.disabled = busy;
 }
