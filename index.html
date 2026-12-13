@@ -2042,7 +2042,7 @@ function formatNiceTime(timeStr) {
 }
 
 // ============================================================================
-// CMS PARSER (11-Column Schema + Countdown, Prompt & Video Block Support)
+// CMS PARSER (11-Column Schema + Sheet Row Order + Video Block Support)
 // ============================================================================
 
 async function renderLessons() {
@@ -2110,7 +2110,7 @@ async function renderLessons() {
       });
     }
 
-    CMS_ITEMS.sort((a, b) => a.itemNum - b.itemNum || a.rowOrder - b.rowOrder);
+    CMS_ITEMS.sort((a, b) => a.rowOrder - b.rowOrder);
 
     const lessonMap = new Map();
     for (const item of CMS_ITEMS) {
