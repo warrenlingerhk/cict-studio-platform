@@ -17,6 +17,11 @@ database_name = "studio-platform-db"
 database_id = "946e4222-5d1f-4b96-bc32-69e5abe49f8d"
 
 [[d1_databases]]
+binding = "coachingcorner"
+database_name = "coachingcorner-db"
+database_id = "a697989c-08e2-4598-9be6-5f1128ac1a77"
+
+[[d1_databases]]
 binding = "aethera"
 database_name = "aethera_db"
 database_id = "53d144de-d766-44af-b7ec-0f6c9017a775"
