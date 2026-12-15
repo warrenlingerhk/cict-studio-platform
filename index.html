@@ -49,10 +49,12 @@
     .brand-logo { width: 44px; height: 44px; object-fit: contain; }
     .btn { border-radius: 999px; font-weight: 800; cursor: pointer; transition: transform .15s, opacity .15s, background .15s; font-family: 'Nunito Sans'; border: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; text-decoration: none; }
     .btn:hover { transform: translateY(-2px); }
-    .btn:disabled { opacity: 0.6; cursor: default; transform: none; }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; transform: none; }
     .btn.small { padding: 7px 18px; font-size: .88rem; }
     .btn.ghost { background: #fff; border: 2px solid var(--primary); color: var(--primary); }
     .btn.ghost:hover { background: var(--lightBlue); }
+    .btn.ghost:disabled { background: #f1f5f9; border-color: #cbd5e1; color: #94a3b8; }
+    .btn.ghost:disabled:hover { background: #f1f5f9; transform: none; }
     .btn.cta { background: var(--accent); color: #fff; box-shadow: 0 4px 0 rgba(0,0,0,.15); }
     .btn.primary { background: var(--primary); color: #fff; }
     .btn.danger { background: #fee2e2; color: var(--red); border: 1.5px solid #fecaca; }
@@ -2653,7 +2655,7 @@ function renderCmsBlock(item, mIdx, bIdx) {
             <div class="ai-followup-row hidden" id="ai-follow-row-${uid}">
               <input type="text" class="ai-followup-input" id="ai-follow-in-${uid}" placeholder="Type your answer here..." onkeydown="if(event.key==='Enter'){event.preventDefault();sendAiCoachReply('${uid}');}">
               <button type="button" class="btn primary small" id="ai-follow-btn-${uid}" onclick="sendAiCoachReply('${uid}')">Send</button>
-              <button type="button" class="btn ghost small hidden" id="ai-sum-btn-${uid}" onclick="summarizeAiCoach('${uid}')">I have enough — Summarize</button>
+              <button type="button" class="btn ghost small" id="ai-sum-btn-${uid}" onclick="summarizeAiCoach('${uid}')" disabled title="Send at least 1 answer first to unlock summary">I have enough — Summarize</button>
             </div>
 
             <div class="ai-cooldown-note hidden" id="ai-cooldown-${uid}"></div>
@@ -2866,8 +2868,11 @@ function renderAiCoachState(uid) {
     if (followRow) followRow.classList.remove('hidden');
     if (cooldownEl) cooldownEl.classList.add('hidden');
     if (sumBtn) {
-      if (turnsUsed >= 1) sumBtn.classList.remove('hidden');
-      else sumBtn.classList.add('hidden');
+      sumBtn.classList.remove('hidden');
+      sumBtn.disabled = turnsUsed < 1;
+      sumBtn.title = turnsUsed < 1
+        ? 'Send at least 1 answer first to unlock summary'
+        : 'Wrap up and generate your summary now';
     }
   }
 
@@ -2921,10 +2926,17 @@ function setAiControlsBusy(uid, busy, label) {
   const sumBtn = document.getElementById('ai-sum-btn-' + uid);
   const esc1 = document.getElementById('ai-esc-simpler-' + uid);
   const esc2 = document.getElementById('ai-esc-choices-' + uid);
+  const turnsUsed = Number(window.AI_COACH_STATE[uid]?.turns_used || 0);
 
   if (runBtn) { runBtn.disabled = busy; runBtn.innerText = busy ? (label || 'Starting...') : '▶ Start AI Coach'; }
   if (followBtn) { followBtn.disabled = busy; followBtn.innerText = busy ? '...' : 'Send'; }
-  if (sumBtn) { sumBtn.disabled = busy; sumBtn.innerText = busy ? 'Wrapping up...' : 'I have enough — Summarize'; }
+  if (sumBtn) {
+    sumBtn.disabled = busy || turnsUsed < 1;
+    sumBtn.innerText = busy ? 'Wrapping up...' : 'I have enough — Summarize';
+    sumBtn.title = turnsUsed < 1
+      ? 'Send at least 1 answer first to unlock summary'
+      : 'Wrap up and generate your summary now';
+  }
   if (esc1) esc1.disabled = busy;
   if (esc2) esc2.disabled = busy;
 }
