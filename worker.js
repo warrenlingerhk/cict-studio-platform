@@ -9,6 +9,7 @@
 // Includes GET /api/ai-threads & POST /api/ai-coach (Persistent D1 threads,
 //   Free = 3 turns locked, Paid = 6 turns + 24h reset, Early Summarize,
 //   Free Escape Hatch Nudges, 10-Year-Old English & No-Solution Guardrails)
+// Supports Banned member enforcement (blocks login & invalidates active token)
 // Supports 2 Offer Funnel Slots, Assets Folder URL, and 3 Other Course Links
 // Member #1 = Owner/Admin (Paid), #2 = DrWarren Admin (Paid), #101+ = Members
 // ============================================================================
@@ -66,6 +67,11 @@ function extractSheetId(urlOrId) {
   const raw = String(urlOrId || '').trim();
   const match = raw.match(/\/d\/([a-zA-Z0-9_-]+)/);
   return match ? match[1] : raw;
+}
+
+function isUserBanned(user) {
+  if (!user) return false;
+  return String(user.status || '').toLowerCase() === 'banned' || Number(user.banned) === 1;
 }
 
 async function getNextMemberNumber(db) {
@@ -393,6 +399,7 @@ async function ensureSchema(db) {
   const alters = [
     'ALTER TABLE users ADD COLUMN member_number TEXT',
     "ALTER TABLE users ADD COLUMN status TEXT DEFAULT 'Pending'",
+    'ALTER TABLE users ADD COLUMN banned INTEGER DEFAULT 0',
     'ALTER TABLE users ADD COLUMN is_admin INTEGER DEFAULT 0',
     'ALTER TABLE users ADD COLUMN is_paid INTEGER DEFAULT 0',
     'ALTER TABLE users ADD COLUMN google_verified INTEGER DEFAULT 0',
@@ -424,7 +431,9 @@ async function getAuthUser(request, db) {
   const auth = request.headers.get('Authorization') || '';
   const token = auth.replace(/^Bearer\s+/i, '').trim();
   if (!token) return null;
-  return await db.prepare('SELECT * FROM users WHERE auth_token = ?').bind(token).first();
+  const user = await db.prepare('SELECT * FROM users WHERE auth_token = ?').bind(token).first();
+  if (!user || isUserBanned(user)) return null;
+  return user;
 }
 
 function getUserKey(user) {
@@ -660,8 +669,8 @@ export default {
 
         const insertRes = await db
           .prepare(
-            `INSERT INTO users (member_number, name, email, password, status, is_admin, is_paid, google_verified, auth_token, session_count, click_count, last_active_at, created_at, last_seen)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 0, ?, ?, ?)`
+            `INSERT INTO users (member_number, name, email, password, status, banned, is_admin, is_paid, google_verified, auth_token, session_count, click_count, last_active_at, created_at, last_seen)
+             VALUES (?, ?, ?, ?, ?, 0, ?, ?, ?, ?, 1, 0, ?, ?, ?)`
           )
           .bind(nextNum, name, email, password, status, isAdmin, isPaid, googleVerified, token, nowIso, nowIso, nowIso)
           .run();
@@ -683,8 +692,8 @@ export default {
           const drWarrenPw = (env.DRWARREN_DEFAULT_PASSWORD || 'drwarren@cict.co').trim();
           await db
             .prepare(
-              `INSERT OR IGNORE INTO users (member_number, name, email, password, status, is_admin, is_paid, google_verified, auth_token, session_count, click_count, last_active_at, created_at, last_seen)
-               VALUES ('2', 'DrWarren', 'drwarren@cict.co', ?, 'Approved', 1, 1, 1, ?, 0, 0, ?, ?, ?)`
+              `INSERT OR IGNORE INTO users (member_number, name, email, password, status, banned, is_admin, is_paid, google_verified, auth_token, session_count, click_count, last_active_at, created_at, last_seen)
+               VALUES ('2', 'DrWarren', 'drwarren@cict.co', ?, 'Approved', 0, 1, 1, 1, ?, 0, 0, ?, ?, ?)`
             )
             .bind(drWarrenPw, drWarrenToken, nowIso, nowIso, nowIso)
             .run();
@@ -735,6 +744,10 @@ export default {
         const nowIso = new Date().toISOString();
 
         if (existing) {
+          if (isUserBanned(existing)) {
+            return jsonResponse({ error: 'This account is banned and cannot be enrolled.' }, 403);
+          }
+
           await db
             .prepare("UPDATE users SET name = ?, status = 'Approved', google_verified = MAX(google_verified, ?) WHERE lower(email) = ?")
             .bind(name || existing.name, googleVerified, email)
@@ -760,8 +773,8 @@ export default {
 
         const insertRes = await db
           .prepare(
-            `INSERT INTO users (member_number, name, email, password, status, is_admin, is_paid, google_verified, auth_token, session_count, click_count, last_active_at, created_at, last_seen)
-             VALUES (?, ?, ?, ?, 'Approved', 0, 0, ?, ?, 0, 0, ?, ?, ?)`
+            `INSERT INTO users (member_number, name, email, password, status, banned, is_admin, is_paid, google_verified, auth_token, session_count, click_count, last_active_at, created_at, last_seen)
+             VALUES (?, ?, ?, ?, 'Approved', 0, 0, 0, ?, ?, 0, 0, ?, ?, ?)`
           )
           .bind(nextNum, name, email, email, googleVerified, token, nowIso, nowIso, nowIso)
           .run();
@@ -802,6 +815,10 @@ export default {
         const storedPw = (user?.password || user?.password_hash || '').trim();
         if (!user || (storedPw !== password && (!storedPw || storedPw.length === 0 ? password !== email : false))) {
           return jsonResponse({ error: 'Invalid email or password.' }, 401);
+        }
+
+        if (isUserBanned(user)) {
+          return jsonResponse({ error: 'Your account has been banned. Please contact support.' }, 403);
         }
 
         const token = generateToken();
@@ -847,7 +864,7 @@ export default {
         if (!token) return jsonResponse({ error: 'Unauthorized' }, 401);
 
         const user = await db.prepare('SELECT * FROM users WHERE auth_token = ?').bind(token).first();
-        if (!user) return jsonResponse({ error: 'Unauthorized' }, 401);
+        if (!user || isUserBanned(user)) return jsonResponse({ error: 'Unauthorized' }, 401);
 
         const clicksToAdd = Math.max(0, Math.min(500, parseInt(body.clicks, 10) || 0));
         const nowMs = Date.now();
@@ -1133,11 +1150,6 @@ export default {
       }
 
       // 8e. POST /api/ai-coach
-      // Actions:
-      //   - 'start': Launches prompt -> AI presents Question 1 (0 turns used)
-      //   - 'nudge': Escape Hatch ('simpler' or 'choices') -> does NOT consume a turn
-      //   - 'reply': Member answers Q1..Qn -> increments turns_used (1..3 Free, 1..6 Paid)
-      //   - 'summarize': Early wrap-up after >= 1 turn -> generates summary & locks
       if (path === '/api/ai-coach' && request.method === 'POST') {
         const user = await getAuthUser(request, db);
         if (!user) return jsonResponse({ error: 'Please log in first.' }, 401);
@@ -1251,7 +1263,6 @@ export default {
             content: `Please begin this exercise with me using this prompt:\n\n${promptText}`,
           });
         } else if (action === 'nudge') {
-          // Escape Hatch: does NOT increment turns_used
           const nudgeUserText =
             nudgeType === 'choices'
               ? 'Give me 3 simple choices to pick from.'
@@ -1292,7 +1303,6 @@ export default {
             content: 'Please summarize our conversation now so I can save it to my Course Blueprint.',
           });
         } else {
-          // Standard member answer ('reply')
           if (!userMessage) {
             return jsonResponse({ error: 'Please enter your response first.' }, 400);
           }
@@ -1331,17 +1341,14 @@ export default {
               'End your reply with the exact line: "If you want to continue, just copy this chat, paste it into your go-to AI, and keep going."',
             ].join('\n');
           } else {
-            // Auto-pivot across beats so AI never traps user in a rabbit hole
             let beatGuide = '';
             if (isPaidFlag === 0) {
-              // 3-turn Free Teaser arc
               if (newTurnsUsed === 1) {
                 beatGuide = 'BEAT 2 (1 WIN + 1 FRICTION): Warmly reflect what they shared, then pivot to ask for one short real moment they felt in Flow helping someone, OR one frustration they refuse to tolerate.';
               } else {
                 beatGuide = 'BEAT 3 (PATTERN MIRROR): Compare what they shared so far, mirror back the hidden pattern using their own exact words, and ask a simple yes/tweak check ("Does this sound like you, or what feels off?").';
               }
             } else {
-              // 6-turn Paid arc
               if (newTurnsUsed === 1) {
                 beatGuide = 'BEAT 2 (CONCRETE STORY): Stay anchored to their first answer, clarify one detail, and ask for one small, specific 2-sentence real moment that shows this in action.';
               } else if (newTurnsUsed === 2) {
@@ -1681,7 +1688,20 @@ export default {
 
       if (path === '/api/admin/user-status' && request.method === 'POST') {
         const body = await request.json();
-        await db.prepare('UPDATE users SET status = ? WHERE id = ?').bind(body.status, body.userId).run();
+        const statusVal = String(body.status || 'Pending').trim();
+        const isBan = statusVal.toLowerCase() === 'banned';
+
+        if (isBan) {
+          await db
+            .prepare("UPDATE users SET status = 'Banned', banned = 1, auth_token = '' WHERE id = ? AND member_number != '1'")
+            .bind(body.userId)
+            .run();
+        } else {
+          await db
+            .prepare('UPDATE users SET status = ?, banned = 0 WHERE id = ?')
+            .bind(statusVal, body.userId)
+            .run();
+        }
         return jsonResponse({ ok: true });
       }
 
