@@ -280,7 +280,6 @@
     }
     .cal-export-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; padding-top: 12px; border-top: 1px solid #eef2f7; align-items: center; justify-content: space-between; }
 
-    .rail-title { font-size: 1.25rem; font-weight: 800; margin: 6px 0 14px; text-align: center; }
     .course-list { display: flex; flex-direction: column; gap: 14px; }
     .course { border-radius: 16px; padding: 18px 20px; box-shadow: 0 6px 0 rgba(0,0,0,.15); color: #fff; }
     .course h3 { margin: 0; font-size: 1.2rem; font-weight: 800; }
@@ -893,7 +892,6 @@
     </div>
 
     <aside class="rail">
-      <h2 class="rail-title">Lessons</h2>
       <div class="course-list" id="course-list-home"></div>
     </aside>
   </div>
@@ -908,7 +906,7 @@
         <div class="lesson-kicker" id="lesson-view-kicker">Lesson</div>
         <div class="lesson-kicker" id="lesson-view-score">COMPLETE 0/0</div>
       </div>
-      <h1 id="lesson-view-title">Loading Lesson...</h1>
+      <h1 id="lesson-view-title">Loading...</h1>
     </div>
     <div id="lesson-modules-host"></div>
   </div>
@@ -1504,7 +1502,7 @@ async function openWorkbook() {
     document.getElementById('wb-count').innerText = `${WORKBOOK_ENTRIES.length} SAVED ${WORKBOOK_ENTRIES.length === 1 ? 'ANSWER' : 'ANSWERS'}`;
 
     if (WORKBOOK_ENTRIES.length === 0) {
-      host.innerHTML = '<div class="card" style="padding:26px;"><p class="community-sub" style="margin:0;">You have not saved any answers yet. Open a lesson and submit an answer to start building your workbook.</p></div>';
+      host.innerHTML = '<div class="card" style="padding:26px;"><p class="community-sub" style="margin:0;">You have not saved any answers yet. Open a card and submit an answer to start building your workbook.</p></div>';
       return;
     }
 
@@ -1518,7 +1516,8 @@ async function openWorkbook() {
     for (const [tab, entries] of groups.entries()) {
       const cleanId = tab.replace(/^L/i, '');
       const lessonObj = LESSONS.find(l => String(l.id).replace(/^L/i, '') === cleanId);
-      const lessonLabel = lessonObj ? `Lesson ${lessonObj.id}: ${lessonObj.name}` : tab;
+      const cardLbl = lessonObj ? (lessonObj.cardLabel || 'Lesson') : 'Lesson';
+      const lessonLabel = lessonObj ? `${cardLbl} ${lessonObj.id}: ${lessonObj.name}` : tab;
 
       html += `
         <div class="wb-lesson-card">
@@ -2044,13 +2043,13 @@ function formatNiceTime(timeStr) {
 }
 
 // ============================================================================
-// CMS PARSER (11-Column Schema + Sheet Row Order + Video Block Support)
+// CMS PARSER (Header-Based Lookup + Card Label + Sheet Row Order + Video)
 // ============================================================================
 
 async function renderLessons() {
   const host = document.getElementById('course-list-home');
   if (!CMS_LESSONS_URL) {
-    host.innerHTML = '<p class="community-sub" style="text-align: center; margin-top: 10px;">No lessons configured yet.</p>';
+    host.innerHTML = '<p class="community-sub" style="text-align: center; margin-top: 10px;">No content configured yet.</p>';
     return;
   }
   try {
@@ -2058,7 +2057,7 @@ async function renderLessons() {
     const csv = await res.text();
     const rows = parseCSV(csv);
     if (rows.length < 2) {
-      host.innerHTML = '<p class="community-sub" style="text-align: center; margin-top: 10px;">No lessons found in CMS.</p>';
+      host.innerHTML = '<p class="community-sub" style="text-align: center; margin-top: 10px;">No items found in CMS.</p>';
       return;
     }
 
@@ -2071,17 +2070,18 @@ async function renderLessons() {
       return fallback;
     };
 
-    const iLesson  = col(['lesson', 'lesson #', 'lesson number'], 0);
-    const iModule  = col(['module', 'module #', 'module number'], 1);
-    const iItem    = col(['item #', 'item', 'order'], 2);
-    const iName    = col(['name', 'module name', 'lesson name'], 3);
-    const iActive  = col(['active'], 4);
-    const iPaid    = col(['paid', 'access'], 5);
-    const iType    = col(['type'], 6);
-    const iTitle   = col(['title'], 7);
-    const iContent = col(['content'], 8);
-    const iExtra1  = col(['extra1', 'extra 1'], 9);
-    const iExtra2  = col(['extra2', 'extra 2'], 10);
+    const iLesson    = col(['lesson', 'lesson #', 'lesson number'], 0);
+    const iModule    = col(['module', 'module #', 'module number'], 1);
+    const iItem      = col(['item #', 'item', 'order'], 2);
+    const iName      = col(['name', 'module name', 'lesson name'], 3);
+    const iActive    = col(['active'], 4);
+    const iPaid      = col(['paid', 'access'], 5);
+    const iType      = col(['type'], 6);
+    const iTitle     = col(['title'], 7);
+    const iContent   = col(['content'], 8);
+    const iExtra1    = col(['extra1', 'extra 1'], 9);
+    const iExtra2    = col(['extra2', 'extra 2'], 10);
+    const iCardLabel = col(['card label', 'card', 'label', 'card type', 'card name'], -1);
 
     CMS_ITEMS = [];
     for (let rIdx = 1; rIdx < rows.length; rIdx++) {
@@ -2095,6 +2095,7 @@ async function renderLessons() {
       const cleanLesson = lessonId.replace(/^L/i, '');
       const cleanMod = modId.replace(/^M/i, '');
       const itemCode = `${cleanLesson}${cleanMod}${itemRaw}`;
+      const cardLabelRaw = iCardLabel !== -1 ? String(r[iCardLabel] || '').trim() : '';
 
       CMS_ITEMS.push({
         rowOrder: rIdx,
@@ -2102,6 +2103,7 @@ async function renderLessons() {
         module: modId,
         itemNum: parseFloat(itemRaw) || rIdx,
         itemCode: itemCode,
+        cardLabel: cardLabelRaw,
         name: String(r[iName] || '').trim(),
         paid: String(r[iPaid] || '').trim().toLowerCase() === 'paid',
         type: String(r[iType] || 'text').trim().toLowerCase(),
@@ -2117,26 +2119,33 @@ async function renderLessons() {
     const lessonMap = new Map();
     for (const item of CMS_ITEMS) {
       if (!lessonMap.has(item.lesson)) {
+        const lbl = item.cardLabel || 'Lesson';
         lessonMap.set(item.lesson, {
           id: item.lesson,
-          name: item.name || ('Lesson ' + item.lesson)
+          cardLabel: lbl,
+          name: item.name || (`${lbl} ${item.lesson}`)
         });
+      } else {
+        const existing = lessonMap.get(item.lesson);
+        if (existing.cardLabel === 'Lesson' && item.cardLabel) {
+          existing.cardLabel = item.cardLabel;
+        }
       }
     }
 
     LESSONS = Array.from(lessonMap.values());
     if (LESSONS.length === 0) {
-      host.innerHTML = '<p class="community-sub" style="text-align: center; margin-top: 10px;">No active lessons right now.</p>';
+      host.innerHTML = '<p class="community-sub" style="text-align: center; margin-top: 10px;">No active items right now.</p>';
       return;
     }
 
     host.innerHTML = LESSONS.map((l, idx) => `
       <div class="course" style="background: linear-gradient(135deg, var(--primary), var(--accent))">
         <h3>${escapeHtml(l.name)}</h3>
-        <button class="course-btn" onclick="openLesson(${idx})">Enter Lesson ${escapeHtml(l.id)}</button>
+        <button class="course-btn" onclick="openLesson(${idx})">Enter ${escapeHtml(l.cardLabel)} ${escapeHtml(l.id)}</button>
       </div>`).join('');
   } catch (e) {
-    host.innerHTML = '<p style="color: red;">Failed to load lessons.</p>';
+    host.innerHTML = '<p style="color: red;">Failed to load content.</p>';
   }
 }
 
@@ -2192,7 +2201,7 @@ async function openLesson(idx) {
   const status = localStorage.getItem('user_status') || 'Approved';
   const isAdmin = isUserAdmin();
   if (status !== 'Approved' && !isAdmin) {
-    alert('Your account is currently pending approval. Once approved by the administrator, all lessons will unlock.');
+    alert('Your account is currently pending approval. Once approved by the administrator, all content will unlock.');
     return;
   }
 
@@ -2202,7 +2211,8 @@ async function openLesson(idx) {
   document.getElementById('view-lesson').classList.remove('hidden');
   window.scrollTo({ top: 0, behavior: 'smooth' });
 
-  document.getElementById('lesson-view-kicker').innerText = 'Lesson ' + lesson.id;
+  const cardLbl = lesson.cardLabel || 'Lesson';
+  document.getElementById('lesson-view-kicker').innerText = `${cardLbl} ${lesson.id}`;
   document.getElementById('lesson-view-title').innerText = lesson.name;
 
   await loadUserSavedAnswers();
@@ -2227,7 +2237,7 @@ async function openLesson(idx) {
   const host = document.getElementById('lesson-modules-host');
 
   if (modules.length === 0) {
-    host.innerHTML = '<div class="card" style="padding:24px;"><p class="community-sub" style="margin:0;">No active modules in this lesson yet.</p></div>';
+    host.innerHTML = '<div class="card" style="padding:24px;"><p class="community-sub" style="margin:0;">No active modules here yet.</p></div>';
     return;
   }
 
@@ -2268,7 +2278,7 @@ async function openLesson(idx) {
     <div class="lesson-complete-card">
       <div class="lesson-complete-row">
         <input type="checkbox" id="lesson-complete-check" ${isLessonDone ? 'checked' : ''} onchange="toggleLessonComplete(this)">
-        <label for="lesson-complete-check">Mark Lesson ${escapeHtml(lesson.id)} as Complete</label>
+        <label for="lesson-complete-check">Mark ${escapeHtml(cardLbl)} ${escapeHtml(lesson.id)} as Complete</label>
       </div>
       <p class="lesson-complete-hint" id="lesson-complete-hint"></p>
     </div>
@@ -2370,6 +2380,7 @@ function updateLessonCompleteState() {
   const modChecks = Array.from(document.querySelectorAll('.mod-complete-check'));
   const uncheckedCount = modChecks.filter(c => !c.checked).length;
   const allDone = uncheckedCount === 0;
+  const cardLbl = CURRENT_LESSON?.cardLabel || 'Lesson';
 
   const scoreEl = document.getElementById('lesson-view-score');
   if (scoreEl) {
@@ -2382,10 +2393,10 @@ function updateLessonCompleteState() {
   lessonCheck.disabled = !allDone && !lessonCheck.checked;
 
   if (lessonCheck.checked) {
-    hint.innerText = 'Lesson marked complete. Great work!';
+    hint.innerText = `${cardLbl} marked complete. Great work!`;
     hint.style.color = 'var(--green)';
   } else if (allDone) {
-    hint.innerText = 'All modules complete — you can mark this lesson complete.';
+    hint.innerText = `All modules complete — you can mark this ${cardLbl.toLowerCase()} complete.`;
     hint.style.color = 'var(--primary)';
   } else {
     hint.innerText = `Complete ${uncheckedCount} more module${uncheckedCount > 1 ? 's' : ''} to unlock this box.`;
@@ -2432,6 +2443,7 @@ async function toggleLessonComplete(checkbox) {
   updateLessonCompleteState();
 
   const cleanLesson = CURRENT_LESSON ? String(CURRENT_LESSON.id).replace(/^L/i, '') : '1';
+  const cardLbl = CURRENT_LESSON?.cardLabel || 'Lesson';
   const itemCode = `L${cleanLesson}_done`;
   const lessonTab = 'L' + cleanLesson;
   const lessonTitle = CURRENT_LESSON ? CURRENT_LESSON.name : '';
@@ -2448,12 +2460,12 @@ async function toggleLessonComplete(checkbox) {
       },
       body: JSON.stringify({
         lesson_tab: lessonTab,
-        module: 'Lesson Complete',
+        module: `${cardLbl} Complete`,
         lesson: lessonTitle,
         item_code: itemCode,
-        title: `Lesson ${CURRENT_LESSON ? CURRENT_LESSON.id : cleanLesson} Complete`,
+        title: `${cardLbl} ${CURRENT_LESSON ? CURRENT_LESSON.id : cleanLesson} Complete`,
         is_paid_item: false,
-        question: `Lesson ${CURRENT_LESSON ? CURRENT_LESSON.id : cleanLesson} Complete`,
+        question: `${cardLbl} ${CURRENT_LESSON ? CURRENT_LESSON.id : cleanLesson} Complete`,
         answer: answerVal
       })
     });
@@ -2971,8 +2983,9 @@ async function callAiCoachEndpoint(uid, extraPayload) {
   setAiControlsBusy(uid, true, extraPayload.action === 'start' ? 'Starting...' : 'Thinking...');
 
   const modObj = CMS_ITEMS.find(x => x.lesson === CURRENT_LESSON?.id && x.module === item.module);
+  const cardLbl = CURRENT_LESSON?.cardLabel || 'Lesson';
   const contextStr = [
-    CURRENT_LESSON ? `Lesson ${CURRENT_LESSON.id}: ${CURRENT_LESSON.name}` : '',
+    CURRENT_LESSON ? `${cardLbl} ${CURRENT_LESSON.id}: ${CURRENT_LESSON.name}` : '',
     modObj ? `Module ${item.module}: ${modObj.name}` : '',
     item.title ? `Exercise: ${item.title}` : ''
   ].filter(Boolean).join(' | ');
