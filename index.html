@@ -1516,8 +1516,8 @@ async function openWorkbook() {
     for (const [tab, entries] of groups.entries()) {
       const cleanId = tab.replace(/^L/i, '');
       const lessonObj = LESSONS.find(l => String(l.id).replace(/^L/i, '') === cleanId);
-      const cardLbl = lessonObj ? (lessonObj.cardLabel || 'Lesson') : 'Lesson';
-      const lessonLabel = lessonObj ? `${cardLbl} ${lessonObj.id}: ${lessonObj.name}` : tab;
+      const cardLbl = lessonObj ? (lessonObj.cardLabel || (`Lesson ${lessonObj.id}`)) : tab;
+      const lessonLabel = lessonObj ? `${cardLbl}: ${lessonObj.name}` : tab;
 
       html += `
         <div class="wb-lesson-card">
@@ -2043,7 +2043,7 @@ function formatNiceTime(timeStr) {
 }
 
 // ============================================================================
-// CMS PARSER (Header-Based Lookup + Card Label + Sheet Row Order + Video)
+// CMS PARSER (Header-Based Lookup + Exact Card Label + Sheet Row Order + Video)
 // ============================================================================
 
 async function renderLessons() {
@@ -2119,16 +2119,19 @@ async function renderLessons() {
     const lessonMap = new Map();
     for (const item of CMS_ITEMS) {
       if (!lessonMap.has(item.lesson)) {
-        const lbl = item.cardLabel || 'Lesson';
+        const hasCustom = Boolean(item.cardLabel);
+        const lbl = hasCustom ? item.cardLabel : (`Lesson ${item.lesson}`);
         lessonMap.set(item.lesson, {
           id: item.lesson,
           cardLabel: lbl,
-          name: item.name || (`${lbl} ${item.lesson}`)
+          hasCustomLabel: hasCustom,
+          name: item.name || lbl
         });
       } else {
         const existing = lessonMap.get(item.lesson);
-        if (existing.cardLabel === 'Lesson' && item.cardLabel) {
+        if (!existing.hasCustomLabel && item.cardLabel) {
           existing.cardLabel = item.cardLabel;
+          existing.hasCustomLabel = true;
         }
       }
     }
@@ -2142,7 +2145,7 @@ async function renderLessons() {
     host.innerHTML = LESSONS.map((l, idx) => `
       <div class="course" style="background: linear-gradient(135deg, var(--primary), var(--accent))">
         <h3>${escapeHtml(l.name)}</h3>
-        <button class="course-btn" onclick="openLesson(${idx})">Enter ${escapeHtml(l.cardLabel)} ${escapeHtml(l.id)}</button>
+        <button class="course-btn" onclick="openLesson(${idx})">${escapeHtml(l.cardLabel)}</button>
       </div>`).join('');
   } catch (e) {
     host.innerHTML = '<p style="color: red;">Failed to load content.</p>';
@@ -2211,8 +2214,8 @@ async function openLesson(idx) {
   document.getElementById('view-lesson').classList.remove('hidden');
   window.scrollTo({ top: 0, behavior: 'smooth' });
 
-  const cardLbl = lesson.cardLabel || 'Lesson';
-  document.getElementById('lesson-view-kicker').innerText = `${cardLbl} ${lesson.id}`;
+  const cardLbl = lesson.cardLabel || (`Lesson ${lesson.id}`);
+  document.getElementById('lesson-view-kicker').innerText = cardLbl;
   document.getElementById('lesson-view-title').innerText = lesson.name;
 
   await loadUserSavedAnswers();
@@ -2278,7 +2281,7 @@ async function openLesson(idx) {
     <div class="lesson-complete-card">
       <div class="lesson-complete-row">
         <input type="checkbox" id="lesson-complete-check" ${isLessonDone ? 'checked' : ''} onchange="toggleLessonComplete(this)">
-        <label for="lesson-complete-check">Mark ${escapeHtml(cardLbl)} ${escapeHtml(lesson.id)} as Complete</label>
+        <label for="lesson-complete-check">Mark ${escapeHtml(cardLbl)} as Complete</label>
       </div>
       <p class="lesson-complete-hint" id="lesson-complete-hint"></p>
     </div>
@@ -2380,7 +2383,7 @@ function updateLessonCompleteState() {
   const modChecks = Array.from(document.querySelectorAll('.mod-complete-check'));
   const uncheckedCount = modChecks.filter(c => !c.checked).length;
   const allDone = uncheckedCount === 0;
-  const cardLbl = CURRENT_LESSON?.cardLabel || 'Lesson';
+  const cardLbl = CURRENT_LESSON?.cardLabel || (`Lesson ${CURRENT_LESSON?.id || ''}`);
 
   const scoreEl = document.getElementById('lesson-view-score');
   if (scoreEl) {
@@ -2396,7 +2399,7 @@ function updateLessonCompleteState() {
     hint.innerText = `${cardLbl} marked complete. Great work!`;
     hint.style.color = 'var(--green)';
   } else if (allDone) {
-    hint.innerText = `All modules complete — you can mark this ${cardLbl.toLowerCase()} complete.`;
+    hint.innerText = `All modules complete — you can mark ${cardLbl} complete.`;
     hint.style.color = 'var(--primary)';
   } else {
     hint.innerText = `Complete ${uncheckedCount} more module${uncheckedCount > 1 ? 's' : ''} to unlock this box.`;
@@ -2443,7 +2446,7 @@ async function toggleLessonComplete(checkbox) {
   updateLessonCompleteState();
 
   const cleanLesson = CURRENT_LESSON ? String(CURRENT_LESSON.id).replace(/^L/i, '') : '1';
-  const cardLbl = CURRENT_LESSON?.cardLabel || 'Lesson';
+  const cardLbl = CURRENT_LESSON?.cardLabel || (`Lesson ${CURRENT_LESSON ? CURRENT_LESSON.id : cleanLesson}`);
   const itemCode = `L${cleanLesson}_done`;
   const lessonTab = 'L' + cleanLesson;
   const lessonTitle = CURRENT_LESSON ? CURRENT_LESSON.name : '';
@@ -2463,9 +2466,9 @@ async function toggleLessonComplete(checkbox) {
         module: `${cardLbl} Complete`,
         lesson: lessonTitle,
         item_code: itemCode,
-        title: `${cardLbl} ${CURRENT_LESSON ? CURRENT_LESSON.id : cleanLesson} Complete`,
+        title: `${cardLbl} Complete`,
         is_paid_item: false,
-        question: `${cardLbl} ${CURRENT_LESSON ? CURRENT_LESSON.id : cleanLesson} Complete`,
+        question: `${cardLbl} Complete`,
         answer: answerVal
       })
     });
@@ -2983,9 +2986,9 @@ async function callAiCoachEndpoint(uid, extraPayload) {
   setAiControlsBusy(uid, true, extraPayload.action === 'start' ? 'Starting...' : 'Thinking...');
 
   const modObj = CMS_ITEMS.find(x => x.lesson === CURRENT_LESSON?.id && x.module === item.module);
-  const cardLbl = CURRENT_LESSON?.cardLabel || 'Lesson';
+  const cardLbl = CURRENT_LESSON?.cardLabel || (`Lesson ${CURRENT_LESSON?.id || ''}`);
   const contextStr = [
-    CURRENT_LESSON ? `${cardLbl} ${CURRENT_LESSON.id}: ${CURRENT_LESSON.name}` : '',
+    CURRENT_LESSON ? `${cardLbl}: ${CURRENT_LESSON.name}` : '',
     modObj ? `Module ${item.module}: ${modObj.name}` : '',
     item.title ? `Exercise: ${item.title}` : ''
   ].filter(Boolean).join(' | ');
